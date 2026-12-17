@@ -2,12 +2,12 @@
 <resources>
     <string name="about_tagline">Seu assistente pessoal no celular, resolvendo as coisas por você</string>
     <string name="about_check">Verificar atualizações</string>
-    <string name="about_check_sub">Baixe novas versões pelo GitHub Releases</string>
+    <string name="about_check_sub">Baixe novas versões pelo servidor de atualizações</string>
     <string name="about_check_sub_new">Nova versão disponível</string>
     <string name="about_up_to_date">Atualizado</string>
     <string name="about_up_to_date_toast">Você já está na versão mais recente</string>
-    <string name="about_offline">Não foi possível acessar o GitHub</string>
-    <string name="about_offline_toast">Não foi possível acessar o GitHub agora. Tente de novo mais tarde.</string>
+    <string name="about_offline">Não foi possível acessar o servidor de atualizações</string>
+    <string name="about_offline_toast">Não foi possível acessar o servidor de atualizações agora. Tente de novo mais tarde.</string>
     <string name="about_changelog">Notas da versão</string>
     <string name="about_changelog_sub">O que mudou em cada versão</string>
     <string name="about_changelog_empty">Ainda não há notas da versão. Conecte-se à internet e toque em “Verificar atualizações”.</string>
@@ -34,11 +34,11 @@
     <string name="about_repo_sub">%1$s · estrelas são bem-vindas</string>
     <string name="about_guide">Guia e como contribuir</string>
     <string name="about_guide_sub">Primeiros passos; adicione conhecimento sobre apps mesmo sem programar</string>
-    <string name="about_data_note">O que você envia ao Mika — mensagens, conteúdo da tela e capturas de tela — vai apenas para o provedor de modelo que você configurou. O Mika não tem servidores próprios e não coleta nenhum dado seu; a verificação de atualizações só acessa o GitHub.</string>
+    <string name="about_data_note">O que você envia ao Mika — mensagens, conteúdo da tela e capturas de tela — vai apenas para o provedor de modelo que você configurou. O Mika não coleta nenhum dado seu; a verificação de atualizações acessa primeiro o servidor de atualizações e, se falhar, o GitHub.</string>
     <string name="about_license_link">Licença Apache-2.0</string>
     <string name="about_author">Feito por Wang Zan · © 2026</string>
     <string name="about_license_title">Licença Apache-2.0</string>
-    <string name="about_update_download">Baixar do GitHub</string>
+    <string name="about_update_download">Abrir página de download</string>
     <string name="about_update_download_in_app">Baixar atualização</string>
     <string name="about_update_downloading">Baixando…</string>
     <string name="about_update_progress">Baixando %1$d%%</string>

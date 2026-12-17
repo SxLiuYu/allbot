@@ -461,7 +461,8 @@ class AgentLoop(
         }
         // 第一次模型调用之前:有合适的路线就先照着做,不调模型;做完或对不上都交还模型
         // 路线只记、只放手机上的做法:点名用网页的任务不回放
-        if (flags.replay && replay != null && !task.trimStart().startsWith(WEB_CHANNEL_PREFIX)) {
+        val phoneTask = !task.trimStart().startsWith(WEB_CHANNEL_PREFIX)
+        if (flags.replay && replay != null && phoneTask) {
             val reviewRoute = provenance.origin == RunOrigin.Ui && intentGate != null && routeMatcher?.candidates(task)?.isNotEmpty() == true
             if (reviewRoute) intent = assessIntent()
             if (!reviewRoute || intent == IntentGate.Intent.Read || intent == IntentGate.Intent.Act) {
@@ -470,6 +471,10 @@ class AgentLoop(
                 // 不看返回值——读屏失败时它返回 null,但路线其实走完了,照样该收窄。
                 handoverOnly = replay.completedWholeRoute
             }
+        }
+        // 本地快捷命令:字面能确定的一两个手机动作直接做,不调模型;认不出、失败或被拦下照常进模型循环
+        if (!acted && phoneTask) {
+            LocalCommands(tools, executor, installed, ::emit, clock).run(task)?.let { return it }
         }
 
         for (step in 1..maxSteps) {

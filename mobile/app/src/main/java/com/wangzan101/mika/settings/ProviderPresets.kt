@@ -10,7 +10,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
  * [sessionHeader] 是服务商要求放对话会话号的请求头名(见 [com.wangzan101.mika.core.model.ModelSession]);不要的为 null。
  * [selfHosted] 是用户自己机器上跑的服务:[baseUrl] 只是本机的默认端口,表单里让用户改成那台机器的地址,Key 可以不填。
  * [familyTokens] 是这家自己的模型名里都有的词(小写):Key 下列出的还有别家的模型时,默认先试自家的(见 [ModelOptions.candidates]);
- * 托管多家模型的、自己跑的不给。
+ * 托管多家模型的、自己跑的一般不给;网关要固定优先某个模型族时例外(Agent2API 固定先试 deepseek)。
  */
 data class ProviderPreset(
     val label: String,
@@ -40,6 +40,11 @@ object ProviderPresets {
 
     val all: List<ProviderPreset> = listOf(
         ProviderPreset("DeepSeek", ProviderConfig.Kind.OpenAiCompat, "https://api.deepseek.com", caps(), familyTokens = listOf("deepseek")),
+        // 电脑上的 Agent2API 网关：公网入口只转发 /v1/*，Key 用 Agent2API 面板「网关 Key」里创建的那把
+        ProviderPreset(
+            "Agent2API", ProviderConfig.Kind.OpenAiCompat, "https://relay.sxliuyu.bond/agent2api/v1",
+            caps(), familyTokens = listOf("deepseek"),
+        ),
         // 这家的 OpenAI 兼容接口上,不少模型(如 qwen3.5 系列)只有显式缓存:不标就从不复用
         ProviderPreset("通义千问", ProviderConfig.Kind.OpenAiCompat, "https://dashscope.aliyuncs.com/compatible-mode/v1", caps(caching = PromptCaching.Explicit), familyTokens = listOf("qwen")),
         ProviderPreset("Kimi", ProviderConfig.Kind.OpenAiCompat, "https://api.moonshot.cn/v1", caps(), familyTokens = listOf("kimi", "moonshot")),

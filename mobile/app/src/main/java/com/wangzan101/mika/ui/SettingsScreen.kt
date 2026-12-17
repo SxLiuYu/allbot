@@ -29,10 +29,8 @@ import com.wangzan101.mika.capsule.CapsuleMode
 import com.wangzan101.mika.core.agent.SpeedFlags
 import com.wangzan101.mika.core.cap.sandbox.SandboxStatus
 import com.wangzan101.mika.core.model.ModelRole
-import com.wangzan101.mika.core.shell.BuiltinShellStatus
 import com.wangzan101.mika.record.RunStore
 import com.wangzan101.mika.replay.FileRouteStore
-import com.wangzan101.mika.settings.AccessibilityState
 import com.wangzan101.mika.settings.FeatureFlags
 import com.wangzan101.mika.settings.Prerequisites
 import com.wangzan101.mika.settings.Problem
@@ -66,7 +64,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** 设置里能进入的子页面;[Home] 是设置首页。 */
-private enum class SettingsPage { Home, AppAccess, Usage, PhoneOps, Calls, DuringWork, Capsule, Language, Notifications, WebSites, Sandbox, Routes, Recovery, SelfCheck, ComputerAccess, McpServers, Developer, RunStats }
+private enum class SettingsPage { Home, AppAccess, Usage, PhoneOps, Calls, DuringWork, Capsule, Language, Notifications, WebSites, Sandbox, Routes, Recovery, SelfCheck, ComputerAccess, McpServers, Alldot, WorkBuddy, Developer, RunStats }
 
 /**
  * 设置页:总状态卡 + 基本 / 隐私与数据 / 高级 / 关于四组。各子页面在这里切换(返回键先回首页),
@@ -88,6 +86,10 @@ fun SettingsScreen(
     /** 查到的新版本号;有它时「关于 Mika」一行写「x 可更新」带红点。 */
     updateVersion: String? = null,
     onOpenAbout: () -> Unit = {},
+    /** 远程控制电脑（alldot）：连到电脑上的桥，用同一套聊天界面派任务。 */
+    onOpenAlldot: () -> Unit = {},
+    /** 本机 WorkBuddy 反代：登录 WorkBuddy 账号，把它的模型接入言出。 */
+    onOpenWorkBuddyPanel: () -> Unit = {},
 ) {
     val configs by store.configs.collectAsState()
     val roles by store.roles.collectAsState()
@@ -170,6 +172,7 @@ fun SettingsScreen(
             status = status, androidRelease = androidRelease,
             mainModel = roles.main?.let { id -> configs.firstOrNull { it.id == id } }?.let(ProviderConnection::displayName),
             onBack = onBack, onProblem = onProblem, onOpenModels = onOpenModels,
+            onOpenWorkBuddy = { page = SettingsPage.WorkBuddy },
             proxy = proxy, proxyNote = proxy?.let { NetProxyCopy.subtitle(it, browserProxy) }, onOpenProxy = { editingProxy = true },
             usageTokens = usageWeek, onOpenUsage = { page = SettingsPage.Usage },
             onOpenPhoneOps = { page = SettingsPage.PhoneOps },
@@ -187,6 +190,7 @@ fun SettingsScreen(
             routes = routeCount, onOpenRoutes = { page = SettingsPage.Routes },
             onOpenRecovery = { page = SettingsPage.Recovery },
             computerAccess = mcpOn, onOpenComputerAccess = { page = SettingsPage.ComputerAccess },
+            onOpenAlldot = { page = SettingsPage.Alldot },
             // 外部 MCP 服务:0 也显示,方便发现这个入口
             mcpServerCount = runCatching {
                 (context.applicationContext as com.wangzan101.mika.MikaApp).mcpServers.list().size
@@ -223,6 +227,17 @@ fun SettingsScreen(
         )
         SettingsPage.Recovery -> RecoveryScreen(onBack = toHome, onOpenSelfCheck = { page = SettingsPage.SelfCheck })
         SettingsPage.McpServers -> McpServersScreen((context.applicationContext as com.wangzan101.mika.MikaApp).mcpServers, onBack = toHome)
+        SettingsPage.Alldot -> AlldotSettingsScreen(
+            (context.applicationContext as com.wangzan101.mika.MikaApp).alldotSettings,
+            onBack = toHome,
+            onConnect = onOpenAlldot,
+        )
+        SettingsPage.WorkBuddy -> WorkBuddyScreen(
+            (context.applicationContext as com.wangzan101.mika.MikaApp),
+            onBack = toHome,
+            onOpenPanel = onOpenWorkBuddyPanel,
+            onOpenModels = onOpenModels,
+        )
         SettingsPage.SelfCheck -> SelfCheckScreen(status, onBack = back)
         SettingsPage.ComputerAccess -> McpScreen(mcp, onBack = toHome)
         SettingsPage.Developer -> DeveloperOptionsScreen(
@@ -278,6 +293,8 @@ fun SettingsContent(
     onBack: () -> Unit,
     onProblem: (Problem) -> Unit,
     onOpenModels: () -> Unit,
+    /** 本机 WorkBuddy 反代的入口；为空时不显示这一行。 */
+    onOpenWorkBuddy: (() -> Unit)? = null,
     /** 网络代理(空串表示不用);为空(还没读出来)时不显示这一行。 */
     proxy: String? = null,
     /** 网络代理那一行下面的说明。 */
@@ -312,6 +329,8 @@ fun SettingsContent(
     /** 配过几个外部 MCP 服务;为空时不显示这一行。 */
     mcpServerCount: Int? = null,
     onOpenMcpServers: () -> Unit = {},
+    /** 远程控制电脑（alldot）。 */
+    onOpenAlldot: () -> Unit = {},
     showDeveloper: Boolean = false,
     onOpenDeveloper: () -> Unit = {},
     versionName: String = "",
@@ -327,6 +346,12 @@ fun SettingsContent(
             ListRow(MikaIcons.Spark, stringResource(R.string.settings_model), first = true, onClick = onOpenModels) {
                 RowValue(mainModel ?: stringResource(R.string.settings_not_set))
                 RowChevron()
+            }
+            onOpenWorkBuddy?.let {
+                ListRow(MikaIcons.Spark, "WorkBuddy 模型", "登录 WorkBuddy 账号，把模型反代给言出用", onClick = it) {
+                    RowValue("打开")
+                    RowChevron()
+                }
             }
             // 调模型的连接要不要走代理,和模型放在一起找得到;容器、更新、内置浏览器也按这一处
             proxy?.let {
@@ -406,6 +431,9 @@ fun SettingsContent(
                         RowValue(if (n > 0) "$n 个" else "未配置"); RowChevron()
                     }
                 }
+                ListRow(MikaIcons.Desktop, "电脑 alldot（远程控制）", first = take(), onClick = onOpenAlldot) {
+                    RowValue("打开"); RowChevron()
+                }
                 if (showDeveloper) {
                     ListRow(MikaIcons.Code, stringResource(R.string.settings_developer), first = take(), onClick = onOpenDeveloper) { RowChevron() }
                 }
@@ -424,9 +452,10 @@ fun SettingsContent(
 /** 「手机操作」一行尾部的状态胶囊:无障碍和内置助手都就绪才是「可用」。 */
 @Composable
 private fun PhoneOpsPill(status: SystemStatus) {
+    val ready = Prerequisites.check(status, hasMainModel = true).phoneReady
     when {
         status.sdkInt < Prerequisites.MIN_SDK -> StatusPill(stringResource(R.string.pill_unsupported), PillTone.Neutral)
-        status.builtinShell == BuiltinShellStatus.Running && status.accessibility == AccessibilityState.On -> StatusPill(stringResource(R.string.pill_available), PillTone.Ok)
+        ready -> StatusPill(stringResource(R.string.pill_available), PillTone.Ok)
         else -> StatusPill(stringResource(R.string.pill_needs_attention), PillTone.Warn)
     }
 }

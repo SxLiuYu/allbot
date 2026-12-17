@@ -60,6 +60,8 @@ class UpdateChecker(
     private val currentVersion: String,
     private val client: OkHttpClient = defaultClient(),
     private val releaseApi: String = MikaLinks.LATEST_RELEASE_API,
+    /** 自建更新源;为空时只查 GitHub。 */
+    private val feedUrl: String? = MikaLinks.UPDATE_FEED,
     private val now: () -> Long = System::currentTimeMillis,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
     /** 本机支持的 ABI(Build.SUPPORTED_ABIS),用来挑发布里合适的 APK;为空时取全架构包。 */
@@ -112,7 +114,14 @@ class UpdateChecker(
     }
 
     /** GitHub 上最新的发布;没查到为空。 */
-    internal fun fetchLatest(): ReleaseInfo? = runCatching { Releases.fromGitHub(get(releaseApi), deviceAbis) }.getOrNull()
+    internal fun fetchLatest(): ReleaseInfo? {
+        // 先问自建更新源(公网服务器),手机主动外联;拿不到再回退 GitHub 发布页。
+        val feed = feedUrl?.trim()?.takeIf { it.isNotEmpty() }?.let { url ->
+            runCatching { Releases.fromFeed(get(url)) }.getOrNull()
+        }
+        if (feed != null) return feed
+        return runCatching { Releases.fromGitHub(get(releaseApi), deviceAbis) }.getOrNull()
+    }
 
     private fun get(url: String): String {
         val req = Request.Builder().url(url)

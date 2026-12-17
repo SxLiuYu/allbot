@@ -33,9 +33,11 @@ object Onboarding {
         val primaryUse: PrimaryUse = PrimaryUse.UNSET,
     )
 
+    private fun phoneStepNeeded(i: Inputs): Boolean = i.phoneNeeded && !i.phoneGuideSeen
+
     fun start(i: Inputs): OnboardingStep? = when {
         !i.hasMainModel && !i.modelSetupDone && i.primaryUse != PrimaryUse.CALLS -> OnboardingStep.Welcome
-        i.phoneNeeded && !i.phoneGuideSeen -> OnboardingStep.Phone
+        phoneStepNeeded(i) -> OnboardingStep.Phone
         else -> null
     }
 
@@ -49,7 +51,7 @@ object Onboarding {
     /** [step] 做完后的下一步;没有了为 null(进对话)。 */
     fun next(step: OnboardingStep, i: Inputs): OnboardingStep? = when (step) {
         OnboardingStep.Welcome -> OnboardingStep.Model
-        OnboardingStep.Model -> if (i.phoneNeeded && !i.phoneGuideSeen) OnboardingStep.Phone else null
+        OnboardingStep.Model -> if (phoneStepNeeded(i)) OnboardingStep.Phone else null
         OnboardingStep.Phone -> null
     }
 

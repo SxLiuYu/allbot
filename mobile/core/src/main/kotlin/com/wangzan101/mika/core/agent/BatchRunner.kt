@@ -35,8 +35,10 @@ private const val MIN_STEPS = 1
 /** 只限制单次调用的资源消耗,不把连续操作的合理长度写成任务规则。 */
 private const val MAX_STEPS = 20
 private const val EXPECT_MAX = 200
-/** 第二步起,判定和执行前等界面稳定的上限(与动作自带屏幕相同)。 */
-private const val SETTLE_MS = 1500L
+/** 第二步起,判定和执行前等界面安静的上限。批里步骤连着做,不按整段读屏的安静窗口等。 */
+private const val SETTLE_MS = 800L
+/** 批内步骤之间只要连续这么久没有界面事件就接着做。 */
+private const val BATCH_QUIET_MS = 200L
 /** 一步的等待条件(都可不给);expect 是旧写法,意思从「做完看一眼」变成「等到出现」。 */
 private const val EXPECT = "expect"
 private const val EXPECT_GONE = "expect_gone"
@@ -98,8 +100,8 @@ class BatchRunner(
                 stop = skipFrom(i)
                 break
             }
-            // 上一步的界面还在变时判定会读到过渡画面,expect 也会误判
-            if (i > 0) tools.settle(SETTLE_MS)
+            // 上一步的界面还在变时判定会读到过渡画面,expect 也会误判;批里只要短暂安静就接着做
+            if (i > 0) tools.settleBrief(SETTLE_MS, BATCH_QUIET_MS)
             val out = executor.run(Part.ToolCall("$callId.${i + 1}", s.tool, s.argsJson), origin(step))
             val before = out.before
             note(s, null, before)

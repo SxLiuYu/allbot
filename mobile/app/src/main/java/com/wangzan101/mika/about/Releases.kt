@@ -61,6 +61,24 @@ object Releases {
         )
     }
 
+    /** 读自建更新源的精简清单:version、name、notes、date、page_url、apk_url、apk_size、apk_sha256。 */
+    fun fromFeed(text: String): ReleaseInfo {
+        val o = json.parseToJsonElement(text).jsonObject
+        val version = o.str("version")?.trim()?.takeIf { it.isNotEmpty() }?.let(AppVersion::normalize)
+            ?: error("no version")
+        val apkUrl = o.str("apk_url")?.trim()?.takeIf { it.isNotEmpty() }
+        return ReleaseInfo(
+            version = version,
+            name = o.str("name")?.takeIf { it.isNotBlank() } ?: version,
+            notes = o.str("notes").orEmpty().trim(),
+            date = o.str("date")?.take(10)?.takeIf { it.length == 10 },
+            pageUrl = o.str("page_url")?.takeIf { it.isNotBlank() } ?: MikaLinks.RELEASES,
+            apkUrl = apkUrl,
+            apkSize = o.strOrNumber("apk_size")?.toLongOrNull(),
+            apkDigest = o.str("apk_sha256")?.trim()?.takeIf { it.isNotEmpty() },
+        )
+    }
+
     /**
      * 本机支持某个架构、发布里又有这个架构的专用包时取专用包(更小);否则取全架构包。
      * 只有别的架构的专用包时不取(装不上),这时打开发布页。

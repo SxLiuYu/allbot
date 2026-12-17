@@ -118,12 +118,19 @@ class AppPacingTest {
     }
 
     @Test fun settingMapsToPacing() {
+        assertSame(OperatingPace.AUTO, OperatingPace.DEFAULT)
+        assertEquals(AppPacing.Limits.FAST, OperatingPace.AUTO.appPacing().limits)
+        assertEquals(AppPacing.Limits.CAREFUL, OperatingPace.AUTO.appPacing().careful)
+        assertTrue(OperatingPace.AUTO.appPacing().paced)
+
         assertSame(AppPacing.Off, OperatingPace.FAST.appPacing())
         assertEquals(AppPacing.Limits(), OperatingPace.STANDARD.appPacing().limits)
         assertEquals(AppPacing.Limits.CAREFUL, OperatingPace.STANDARD.appPacing().careful)
         assertEquals(AppPacing.Limits.CAREFUL, OperatingPace.HUMAN.appPacing().limits)
         assertTrue(OperatingPace.HUMAN.appPacing().paced)
 
+        assertSame(TypingPacing.Instant, OperatingPace.AUTO.typing(PlacePace.NORMAL))
+        assertEquals(TypingPacing.Limits.CAREFUL, OperatingPace.AUTO.typing(PlacePace.CAREFUL).limits)
         assertSame(TypingPacing.Instant, OperatingPace.FAST.typing(PlacePace.CAREFUL))
         assertEquals(TypingPacing.Limits(), OperatingPace.STANDARD.typing(PlacePace.NORMAL).limits)
         assertEquals(TypingPacing.Limits.CAREFUL, OperatingPace.STANDARD.typing(PlacePace.CAREFUL).limits)
@@ -131,7 +138,26 @@ class AppPacingTest {
 
         assertEquals(OperatingPace.HUMAN, OperatingPace.parse("human"))
         assertEquals(OperatingPace.FAST, OperatingPace.parse(" FAST "))
+        assertEquals(OperatingPace.AUTO, OperatingPace.parse("auto"))
         assertEquals(null, OperatingPace.parse("quick"))
         assertEquals(null, OperatingPace.parse(null))
+    }
+
+    @Test fun autoIsFastForOrdinaryAppsAndSlowForCarefulApps() {
+        val p = OperatingPace.AUTO.appPacing(Random(1))
+        p.noteAction("com.a", 0, newScreen = true)
+        assertEquals(0, p.waitBefore(0, textChars = 5_000))
+        assertFalse(p.idleAllowed())
+        // 普通 App 不受屏数上限
+        repeat(30) { p.noteAction("com.a", 0, newScreen = true) }
+        assertFalse(p.capReached("com.a", PlacePace.NORMAL))
+
+        p.noteAction("com.slow", 0, newScreen = true, pace = PlacePace.CAREFUL)
+        val wait = p.waitBefore(0, textChars = 100)
+        assertTrue("$wait", wait >= careful.newScreenMs.first)
+        assertTrue(p.idleAllowed())
+        // 限制浏览快慢的 App 仍保留屏数上限
+        repeat(25) { p.noteAction("com.slow", 0, newScreen = true, pace = PlacePace.CAREFUL) }
+        assertTrue(p.capReached("com.slow", PlacePace.CAREFUL))
     }
 }

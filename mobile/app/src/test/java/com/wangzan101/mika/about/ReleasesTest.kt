@@ -54,6 +54,25 @@ class ReleasesTest {
     }
 
     @Test
+    fun readsSelfHostedFeed() {
+        val r = Releases.fromFeed(
+            """{"version":"0.1.1","name":"Mika 0.1.1","notes":"- 外联拉取","date":"2026-12-16","page_url":"https://relay.sxliuyu.bond/mika/","apk_url":"https://relay.sxliuyu.bond/mika/mika-0.1.1.apk","apk_size":12345,"apk_sha256":"sha256:abc"}""",
+        )
+        assertEquals("0.1.1", r.version)
+        assertEquals("Mika 0.1.1", r.name)
+        assertEquals("2026-12-16", r.date)
+        assertEquals("https://relay.sxliuyu.bond/mika/mika-0.1.1.apk", r.apkUrl)
+        assertEquals(12345L, r.apkSize)
+        assertEquals("sha256:abc", r.apkDigest)
+        assertTrue(r.notes.contains("外联拉取"))
+    }
+
+    @Test(expected = Exception::class)
+    fun selfHostedFeedWithoutVersionIsRejected() {
+        Releases.fromFeed("""{"apk_url":"https://relay.sxliuyu.bond/mika/mika.apk"}""")
+    }
+
+    @Test
     fun storedReleaseRoundTrips() {
         val r = Releases.fromGitHub(github)
         assertEquals(r, Releases.fromJson(Releases.toJson(r)))

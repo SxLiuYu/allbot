@@ -48,9 +48,11 @@
     <string name="settings_mute">被操作的 App 靜音</string>
     <string name="settings_mute_sub">言出 操作的 App 不出聲,你接手時恢復聲音</string>
     <string name="settings_pace">操作節奏</string>
+    <string name="settings_pace_auto">自動（預設）</string>
+    <string name="settings_pace_auto_detail">一般 App 不停頓；只有會攔快速操作的 App 才放慢</string>
     <string name="settings_pace_fast">快</string>
     <string name="settings_pace_fast_detail">步與步之間不停，文字一次填好</string>
-    <string name="settings_pace_standard">標準（預設）</string>
+    <string name="settings_pace_standard">標準</string>
     <string name="settings_pace_standard_detail">像人一樣打字，步與步之間稍停；在會攔快速操作的 App 裡更慢</string>
     <string name="settings_pace_human">像人</string>
     <string name="settings_pace_human_detail">在所有 App 裡都放慢，每個畫面先看一會兒再往下點</string>

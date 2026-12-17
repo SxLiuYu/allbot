@@ -408,6 +408,9 @@ class ToolDispatcher internal constructor(
     /** 等此刻在用的那个地方稳定下来,最多 [timeoutMs];读不到状态也照常返回。 */
     suspend fun settle(timeoutMs: Long) = surfaces.settle(timeoutMs)
 
+    /** 同 [settle]，只要求连续 [quietMs] 没有界面事件。 */
+    suspend fun settleBrief(timeoutMs: Long, quietMs: Long) = surfaces.settleBrief(timeoutMs, quietMs)
+
     /** 此刻在用的那个地方看得到的字(每个元素一条,不登记编号、不改模型手里的东西);读不到为空。 */
     suspend fun visibleText(): List<String> = surfaces.visibleText()
 

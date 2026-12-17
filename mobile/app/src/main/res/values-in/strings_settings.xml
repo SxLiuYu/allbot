@@ -48,9 +48,11 @@
     <string name="settings_mute">Bisukan aplikasi yang dipakai</string>
     <string name="settings_mute_sub">Aplikasi yang dipakai Mika tetap senyap; suara kembali saat Anda mengambil alih</string>
     <string name="settings_pace">Kecepatan pengoperasian</string>
+    <string name="settings_pace_auto">Otomatis (default)</string>
+    <string name="settings_pace_auto_detail">Tanpa jeda di aplikasi biasa; lebih lambat hanya di aplikasi yang memblokir pemakaian cepat</string>
     <string name="settings_pace_fast">Cepat</string>
     <string name="settings_pace_fast_detail">Tanpa jeda antarlangkah; teks langsung diisi sekaligus</string>
-    <string name="settings_pace_standard">Standar (default)</string>
+    <string name="settings_pace_standard">Standar</string>
     <string name="settings_pace_standard_detail">Mengetik seperti manusia dan jeda singkat antarlangkah; lebih lambat di aplikasi yang memblokir pemakaian cepat</string>
     <string name="settings_pace_human">Seperti manusia</string>
     <string name="settings_pace_human_detail">Lambat di semua aplikasi, membaca tiap layar sebelum lanjut</string>

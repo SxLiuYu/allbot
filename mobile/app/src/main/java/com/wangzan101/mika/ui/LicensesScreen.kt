@@ -70,6 +70,7 @@ object Licenses {
         Entry("Alpine Linux", "各软件包各自的许可证", RUNTIME_NOTE),
         Entry("XZ for Java", "0BSD", "版本 1.10,首次启动时解压自带的运行环境。https://tukaani.org/xz/java.html"),
         Entry("commonmark-java", "BSD-2-Clause", "版本 0.30.1(含表格、删除线扩展),把回答里的 Markdown 解析成结构后显示。Copyright (c) 2015, Atlassian Pty Ltd. https://github.com/commonmark/commonmark-java"),
+        Entry("workbuddy2api", "MIT", "本机 WorkBuddy 模型反代服务(版本 1.13.0-panel),以独立可执行程序随 APK 发布,由 App 以子进程方式运行,不链接其代码。Copyright (c) 2026 Sliverkiss、linguo2625469。https://github.com/linguo2625469/workbuddy2api-panel"),
     )
 }
 

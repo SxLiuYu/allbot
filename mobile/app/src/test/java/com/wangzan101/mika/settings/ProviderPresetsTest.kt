@@ -41,6 +41,19 @@ class ProviderPresetsTest {
         assertTrue(openAi.copy(apiKey = "sk").canTest)
     }
 
+    /** Agent2API 走公网 relay 的 /agent2api/v1，Key 必填，主模型候选优先 deepseek。 */
+    @Test fun agent2ApiPresetUsesPublicRelayAndRequiresKey() {
+        val p = preset("Agent2API")
+        assertEquals(ProviderConfig.Kind.OpenAiCompat, p.kind)
+        assertEquals("https://relay.sxliuyu.bond/agent2api/v1", p.baseUrl)
+        assertFalse(p.selfHosted)
+        assertTrue(p.capabilities.toolCalls)
+        assertEquals(listOf("deepseek"), p.familyTokens)
+        val form = AddForm.of(p)
+        assertTrue(form.keyRequired)
+        assertTrue(form.copy(apiKey = "sk").canTest)
+    }
+
     /** mnncli 只回纯文本:不声明工具调用,就不会被 ModelRouter 派去跑操作步骤。 */
     @Test fun localMnnPresetIsTextOnlyAndSelfHosted() {
         val mnn = preset("MNN")

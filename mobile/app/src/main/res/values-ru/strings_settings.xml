@@ -54,9 +54,11 @@
     <string name="settings_mute">Отключать звук используемого приложения</string>
     <string name="settings_mute_sub">Приложения, с которыми работает Mika, молчат; звук возвращается, когда вы берёте управление на себя</string>
     <string name="settings_pace">Темп работы</string>
+    <string name="settings_pace_auto">Автоматически (по умолчанию)</string>
+    <string name="settings_pace_auto_detail">Без пауз в обычных приложениях; медленнее только в приложениях, блокирующих быструю работу</string>
     <string name="settings_pace_fast">Быстрый</string>
     <string name="settings_pace_fast_detail">Без пауз между шагами; текст вводится сразу</string>
-    <string name="settings_pace_standard">Стандартный (по умолчанию)</string>
+    <string name="settings_pace_standard">Стандартный</string>
     <string name="settings_pace_standard_detail">Печатает как человек и ненадолго останавливается между шагами; медленнее в приложениях, которые блокируют быструю работу</string>
     <string name="settings_pace_human">Как человек</string>
     <string name="settings_pace_human_detail">Медленно в каждом приложении, перед следующим шагом читает каждый экран</string>

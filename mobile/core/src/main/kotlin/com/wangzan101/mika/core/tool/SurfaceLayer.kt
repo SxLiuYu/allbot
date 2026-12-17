@@ -44,6 +44,9 @@ internal interface SurfaceLayer {
     /** 等最近操作的那块屏稳定,最多 [timeoutMs];读不到状态也照常返回。 */
     suspend fun settle(timeoutMs: Long)
 
+    /** 同 [settle]，但只要求连续 [quietMs] 没有界面事件（批处理里步骤之间用，不按整段读屏的安静窗口等）。 */
+    suspend fun settleBrief(timeoutMs: Long, quietMs: Long) = settle(timeoutMs)
+
     /** 最近操作的那块屏此刻看得到的字(每个元素一条,不登记编号);读不到为空。 */
     suspend fun visibleText(): List<String>
 

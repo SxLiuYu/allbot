@@ -48,9 +48,11 @@
     <string name="settings_mute">사용 중인 앱 음소거</string>
     <string name="settings_mute_sub">Mika가 쓰는 앱은 소리가 나지 않고, 내가 직접 처리하면 소리가 돌아와요</string>
     <string name="settings_pace">조작 속도</string>
+    <string name="settings_pace_auto">자동 (기본값)</string>
+    <string name="settings_pace_auto_detail">일반 앱에서는 쉬지 않고, 빠른 사용을 막는 앱에서만 느려요</string>
     <string name="settings_pace_fast">빠르게</string>
     <string name="settings_pace_fast_detail">단계 사이에 쉬지 않고 텍스트를 한 번에 입력해요</string>
-    <string name="settings_pace_standard">보통 (기본값)</string>
+    <string name="settings_pace_standard">보통</string>
     <string name="settings_pace_standard_detail">사람처럼 입력하고 단계 사이에 잠깐 쉬어요. 빠른 사용을 막는 앱에서는 더 느려요</string>
     <string name="settings_pace_human">사람처럼</string>
     <string name="settings_pace_human_detail">모든 앱에서 느리게, 화면을 읽고 나서 다음으로 넘어가요</string>

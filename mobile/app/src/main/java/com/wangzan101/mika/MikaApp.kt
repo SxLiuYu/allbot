@@ -107,7 +107,8 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
             com.wangzan101.mika.settings.RelaySettings(settingsDir, com.wangzan101.mika.settings.KeystoreKeyCipher("mika-remote-relay")),
             // history 与 migrateTaskOwner 来自上游 3f34ad82（205 文件/8850 行），本分支没有。
             // 两者在 McpRuntime 里都有默认值，通话功能不依赖它们。
-            calls = callPort)
+            calls = callPort,
+            phoneData = com.wangzan101.mika.phone.AndroidPhoneData(this))
     }
     val childRuns by lazy { FileChildRunStore(java.io.File(filesDir, "children-v3.json")) }
 
@@ -117,6 +118,18 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
             java.io.File(filesDir, "mcp-servers.json"),
             com.wangzan101.mika.settings.KeystoreKeyCipher("mika-mcp-servers"))
     }
+    /** 远程控制电脑（alldot）：桥地址和令牌（令牌加密存）。 */
+    val alldotSettings by lazy {
+        val settingsDir = java.io.File(filesDir, "settings")
+        com.wangzan101.mika.settings.AlldotSettings(
+            settingsDir,
+            com.wangzan101.mika.settings.KeystoreKeyCipher("mika-alldot-token"))
+    }
+    /** 本机 WorkBuddy 反代（workbuddy2api，MIT）：登录账号后把模型给言出用，只监听 127.0.0.1。 */
+    val workBuddy: com.wangzan101.mika.settings.WorkBuddyLocal by lazy {
+        com.wangzan101.mika.settings.WorkBuddyLocal(this)
+    }
+
     override val tabBudget get() = resources.tabBudget
 
     /** 任务结束后留在后台接着运行的那一页;关掉时在来源对话那一轮记下原因(对话页那一轮下面显示「后台网页已关闭」)。 */
@@ -240,11 +253,18 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
     /** 对话页的状态跟进程走:界面关了再打开,正在跑的任务的步骤还在。 */
     val chat: ChatViewModel by lazy {
         val app = this
+        // 设置里把「任务交给电脑」打开时，聊天界面的任务后端换成电脑上的 alldot：
+        // 话还是在这个界面发，活是电脑干的。关着就是原来的本机 agent，一行行为都不变。
+        val alldotEngine = if (alldotSettings.engineOn()) {
+            com.wangzan101.mika.ui.AlldotTaskEngine(scope, alldotSettings)
+        } else {
+            null
+        }
         ChatViewModel(
             CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
-            taskState.state,
+            alldotEngine?.state ?: taskState.state,
             taskState.takeoverStage,
-            object : TaskActions {
+            alldotEngine?.actions ?: object : TaskActions {
                 override fun start(goal: String, conversationId: String) = TaskService.start(app, goal, conversationId)
                 override fun steer(conversationId: String, messageId: String, text: String) = TaskService.start(app, text, conversationId, messageId)
                 override fun withdrawSteer(conversationId: String, messageId: String) = taskState.run(conversationId)?.withdrawSteer(messageId) ?: false
@@ -272,7 +292,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
                 override fun declineIn(conversationId: String, key: Int) { key(conversationId)?.let { TaskService.decline(app, key, it) } }
             },
             conversations,
-            taskState.busy,
+            alldotEngine?.busy ?: taskState.busy,
             appLabel = { ConfirmationNotifier.appLabel(app, it) },
             // 虚拟屏上打开过 App,或在用内置浏览器:画中画才有画面可看(只建了空屏的不算)
             screenOpen = tasks.previewOpen
@@ -282,10 +302,10 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
             liveRunId = { taskState.run(it)?.runId?.value },
             endedRunIds = taskState.endedRunIds,
             parallelFlag = { FeatureFlags.get(app).speedFlags().parallelTasks },
-            shownTask = taskState.shownTask,
-            activeConversations = taskState.activeConversations,
-            runGoal = { taskState.run(it)?.goal },
-            runState = { taskState.run(it)?.state },
+            shownTask = alldotEngine?.shownTask ?: taskState.shownTask,
+            activeConversations = alldotEngine?.activeConversations ?: taskState.activeConversations,
+            runGoal = { id -> alldotEngine?.runGoal(id) ?: taskState.run(id)?.goal },
+            runState = { id -> alldotEngine?.runState(id) ?: taskState.run(id)?.state },
             runNotes = memory.notes,
             learning = AppLearningActions(app, memory),
             memoryItems = memory.items(),
@@ -324,6 +344,9 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         scope.launch(Dispatchers.IO) { runCatching { com.wangzan101.mika.cap.web.WebProxy.apply(this@MikaApp) } }
         // 调试包:测试时换 Key 不想在界面上手输,从 files/settings/debug-key.txt 导入(见 importDebugKey)。正式包不读。
         if (BuildConfig.DEBUG) scope.launch(Dispatchers.IO) { runCatching { importDebugKey() } }
+        // 已经登录过 WorkBuddy 账号就把本机反代服务拉起来，聊天直接用它的模型时不用再进设置页；网络切换时按新 DNS 重启
+        workBuddy.watchNetwork()
+        workBuddy.ensureStartedAsync()
         capsule.start()
         // 内置助手的真实现,并开始看着助手(Mika 进程起来后,还活着的助手会自己交接 Binder)
         phone.shellManager.start()

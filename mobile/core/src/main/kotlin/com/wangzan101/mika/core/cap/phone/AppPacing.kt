@@ -49,6 +49,12 @@ class AppPacing(
         val idleScroll: Boolean = false,
     ) {
         companion object {
+            /** 普通 App 的自动节奏:不等、不加读屏时间、不额外停、不滚屏。 */
+            val FAST = Limits(
+                sameScreenMs = 0L..0L, newScreenMs = 0L..0L, readMsPerChar = 0L, maxReadMs = 0L,
+                pauseChance = 0.0, pauseMs = 0L..0L, maxDwellMs = 0L, idleScroll = false,
+            )
+
             /** 限制浏览快慢的 App(和「像人」时所有 App):停得更久,按字数读,停留里轻轻滚几下。 */
             val CAREFUL = Limits(
                 sameScreenMs = 900L..2_200L, newScreenMs = 2_500L..5_000L, readMsPerChar = 15L, maxReadMs = 8_000L,

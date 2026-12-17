@@ -2,12 +2,12 @@
 <resources>
     <string name="about_tagline">내 휴대전화 속 개인 비서, 일을 대신 해 줘요</string>
     <string name="about_check">업데이트 확인</string>
-    <string name="about_check_sub">GitHub Releases에서 새 버전 받기</string>
+    <string name="about_check_sub">업데이트 서버에서 새 버전 받기</string>
     <string name="about_check_sub_new">새 버전이 있어요</string>
     <string name="about_up_to_date">최신 버전</string>
     <string name="about_up_to_date_toast">최신 버전을 사용 중이에요</string>
-    <string name="about_offline">GitHub에 연결할 수 없어요</string>
-    <string name="about_offline_toast">지금은 GitHub에 연결할 수 없어요. 나중에 다시 시도하세요.</string>
+    <string name="about_offline">업데이트 서버에 연결할 수 없어요</string>
+    <string name="about_offline_toast">지금은 업데이트 서버에 연결할 수 없어요. 나중에 다시 시도하세요.</string>
     <string name="about_changelog">릴리스 노트</string>
     <string name="about_changelog_sub">버전별 변경 내용</string>
     <string name="about_changelog_empty">아직 릴리스 노트가 없어요. 온라인 상태에서 “업데이트 확인”을 누르세요.</string>
@@ -34,11 +34,11 @@
     <string name="about_repo_sub">%1$s · 별은 언제나 환영이에요</string>
     <string name="about_guide">가이드 및 기여 방법</string>
     <string name="about_guide_sub">시작하기, 코딩을 몰라도 앱 지식을 추가할 수 있어요</string>
-    <string name="about_data_note">Mika에 보내는 내용(메시지, 화면 내용, 스크린샷)은 직접 설정한 모델 제공업체에게만 전달돼요. Mika는 자체 서버가 없고 데이터를 수집하지 않아요. 업데이트 확인은 GitHub에만 연결해요.</string>
+    <string name="about_data_note">Mika에 보내는 내용(메시지, 화면 내용, 스크린샷)은 직접 설정한 모델 제공업체에게만 전달돼요. Mika는 데이터를 수집하지 않아요. 업데이트 확인은 먼저 업데이트 서버에 연결하고, 실패하면 GitHub에 연결해요.</string>
     <string name="about_license_link">Apache-2.0 라이선스</string>
     <string name="about_author">Wang Zan 제작 · © 2026</string>
     <string name="about_license_title">Apache-2.0 라이선스</string>
-    <string name="about_update_download">GitHub에서 다운로드</string>
+    <string name="about_update_download">다운로드 페이지 열기</string>
     <string name="about_update_download_in_app">업데이트 다운로드</string>
     <string name="about_update_downloading">다운로드 중…</string>
     <string name="about_update_progress">다운로드 중 %1$d%%</string>

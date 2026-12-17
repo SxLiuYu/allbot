@@ -48,9 +48,11 @@
     <string name="settings_mute">使用中のアプリをミュート</string>
     <string name="settings_mute_sub">Mika が使っているアプリは無音になり、あなたが操作を引き継ぐと音が戻ります</string>
     <string name="settings_pace">操作のペース</string>
+    <string name="settings_pace_auto">自動(デフォルト)</string>
+    <string name="settings_pace_auto_detail">通常のアプリでは間を置かず、速い操作をブロックするアプリでのみゆっくりになります</string>
     <string name="settings_pace_fast">速い</string>
     <string name="settings_pace_fast_detail">ステップの間に間を置かず、テキストは一度に入力します</string>
-    <string name="settings_pace_standard">標準(デフォルト)</string>
+    <string name="settings_pace_standard">標準</string>
     <string name="settings_pace_standard_detail">人のように入力し、ステップの間に少し間を置きます。速い操作を受け付けないアプリでは、さらにゆっくりになります</string>
     <string name="settings_pace_human">人に近いペース</string>
     <string name="settings_pace_human_detail">どのアプリでもゆっくり進み、各画面を読み取ってから次に進みます</string>

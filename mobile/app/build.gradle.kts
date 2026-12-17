@@ -21,8 +21,8 @@ android {
         applicationId = "com.suoshou.yide"
         minSdk = 30
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 8
+        versionName = "0.1.7"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GIT_HASH", "\"$gitHash\"")
         // 关于页版本号后的 Beta 标记;出正式版时改成 false
@@ -30,7 +30,8 @@ android {
     }
 
     // 沙箱程序只有 arm64 版本(jniLibs/arm64-v8a);APK 不限 ABI,别的设备照常安装、显示「此设备不支持沙箱」。
-    // 沙箱程序要从 nativeLibraryDir 直接执行,安装时必须解到磁盘
+    // 内置的 workbuddy2api 反代服务有 arm64-v8a 和 x86_64 两个版本(模拟器用 x86_64)。
+    // 这些程序都要从 nativeLibraryDir 直接执行,安装时必须解到磁盘
     packaging { jniLibs { useLegacyPackaging = true } }
 
     // 发布用的包(perf、release)按架构再出一份:除了全架构包,另出只带 arm64-v8a 原生库的小包。

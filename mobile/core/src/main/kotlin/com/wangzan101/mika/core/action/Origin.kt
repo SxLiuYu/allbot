@@ -74,6 +74,12 @@ sealed interface Origin {
         override val policy get() = MCP_TOOL
     }
 
+    /** 本地快捷命令的一步(不调模型):字面能确定的打开 App、返回、滚动、按文字点击。 */
+    data object Local : Origin {
+        override val step = 0
+        override val policy get() = LOCAL
+    }
+
     companion object {
         /** 一个页面脚本动作的上限:打开网址最多等 20 秒加载,再留余量等页面安静。 */
         const val SCRIPT_ACTION_CAP_MS = 40_000L
@@ -107,6 +113,8 @@ sealed interface Origin {
             gatedByCaller = false, isolatedReads = false, actionCapMs = null, frames = Frames.None, routeTargets = false,
             recordsRefusal = true, refusals = RefusalStyle.Code,
         )
+        // 本地快捷命令:不假设用户同意、不可逆要确认、守卫有提示就停下交还模型;不记路线,被拦下的调用照常留痕
+        private val LOCAL = MCP_TOOL.copy(source = "local_command")
     }
 }
 

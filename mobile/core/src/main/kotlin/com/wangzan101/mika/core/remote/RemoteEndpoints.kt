@@ -3,6 +3,7 @@ package com.wangzan101.mika.core.remote
 import com.wangzan101.mika.core.device.DeviceAccess
 import com.wangzan101.mika.core.mcp.McpRpc
 import com.wangzan101.mika.core.mcp.McpTaskTools
+import com.wangzan101.mika.core.phone.PhoneDataPort
 import com.wangzan101.mika.core.record.RunRecords
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,19 +18,21 @@ import java.net.InetAddress
 class RemoteEndpoints(tasks: RemoteTasks, private val serverVersion: String, private val clock: () -> Long = System::currentTimeMillis,
     device: DeviceAccess? = null, private val runs: RunRecords? = null,
     /** 通话能力:null 时不提供电话工具(没开开关或设备没有通话模块)。 */
-    private val calls: com.wangzan101.mika.core.calls.PhoneCallPort? = null) {
+    private val calls: com.wangzan101.mika.core.calls.PhoneCallPort? = null,
+    /** 只读手机数据:null 时不提供,且 deviceAccess=false 的请求也看不到。 */
+    private val phoneData: PhoneDataPort? = null) {
     private val service = RemoteTaskService(tasks)
     private val clients = LinkedHashMap<String, Long>()
     private val mutable = MutableStateFlow(RemoteActivity())
     val activity = mutable.asStateFlow()
 
     /** 一套协议入口:任务 API 加 MCP。两套只差带不带手机屏幕能力,任务服务和近期活动共用。 */
-    private inner class Surface(device: DeviceAccess?) {
+    private inner class Surface(device: DeviceAccess?, phoneData: PhoneDataPort?) {
         val api = RemoteTaskApi(service, serverVersion, device, runs)
-        val rpc = McpRpc(McpTaskTools(service, device, calls), serverVersion) { remote, name -> seen(remote, name) }
+        val rpc = McpRpc(McpTaskTools(service, device, calls, phoneData), serverVersion) { remote, name -> seen(remote, name) }
     }
-    private val withDevice = Surface(device)
-    private val tasksOnly = if (device == null) withDevice else Surface(null)
+    private val withDevice = Surface(device, phoneData)
+    private val tasksOnly = if (device == null && phoneData == null) withDevice else Surface(null, null)
 
     /** [deviceAccess] 为 false 时这次请求看不到唤醒、解锁和锁屏状态。 */
     fun handle(req: HttpRequest, deviceAccess: Boolean = true): HttpResponse {

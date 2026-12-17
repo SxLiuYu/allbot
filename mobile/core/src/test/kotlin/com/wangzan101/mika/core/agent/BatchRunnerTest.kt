@@ -42,6 +42,7 @@ private class BatchScreen(vararg val screens: List<Pair<String, List<Int>>>) : S
     var replaced: List<Pair<String, List<Int>>>? = null
     var settles = 0
     override suspend fun waitStable(timeoutMs: Long): Boolean { settles++; return true }
+    override suspend fun waitStableBrief(timeoutMs: Long, quietMs: Long): Boolean { settles++; return true }
     private fun build(i: Int) = ScreenSnapshot("p${i + 1}", "com.x", (replaced ?: screens[minOf(i, screens.size - 1)]).mapIndexed { n, (name, b) ->
         UiElement("@e${n + 1}", "button", name, ((b[0] + b[2]) / 2) * 1079 / 999, ((b[1] + b[3]) / 2) * 2399 / 999, b, null, true, name.startsWith("输入"), false)
     }, 1080, 2400)
@@ -250,6 +251,27 @@ class BatchRunnerTest {
         val r = runner(toolDispatcher(s)).run(steps(st("phone_back"), st("phone_tap", """{"x":500,"y":500}""")), "c1").content
         assertEquals("confirmation_required", r.s("error"))
         assertEquals(listOf("back"), s.calls)
+    }
+
+    @Test fun defaultWaitStableBriefFallsBackToWaitStable() = runTest {
+        var waited = 0L
+        val port = object : ScreenPort {
+            override suspend fun snapshot() = ScreenSnapshot("s", "com.x", emptyList(), 1080, 2400)
+            override suspend fun screenshotPng(): ByteArray? = null
+            override suspend fun tapRef(ref: String, snapshotId: String) = ActionResult.Ok()
+            override suspend fun tapXY(x: Int, y: Int) = ActionResult.Ok()
+            override suspend fun typeText(ref: String?, snapshotId: String?, text: String) = ActionResult.Ok()
+            override suspend fun clearText(ref: String?, snapshotId: String?) = ActionResult.Ok()
+            override suspend fun scroll(ref: String?, snapshotId: String?, down: Boolean) = ActionResult.Ok()
+            override suspend fun swipe(x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Long) = ActionResult.Ok()
+            override suspend fun back() = ActionResult.Ok()
+            override suspend fun pressKey(keyCode: Int) = ActionResult.Ok()
+            override suspend fun openApp(packageName: String, cold: Boolean) = ActionResult.Ok()
+            override suspend fun waitStable(timeoutMs: Long): Boolean { waited = timeoutMs; return true }
+            override suspend fun listApps(): List<Pair<String, String>> = emptyList()
+        }
+        assertTrue(port.waitStableBrief(800, 200))
+        assertEquals(800L, waited)
     }
 
     @Test fun waitsForStableScreenBetweenSteps() = runTest {

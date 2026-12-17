@@ -248,3 +248,42 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
+
+## workbuddy2api
+
+- Project: https://github.com/linguo2625469/workbuddy2api-panel（原项目 https://github.com/Sliverkiss/workbuddy2api）
+- Version: 1.13.0-panel（源码取自上游 main，2026-12-17 拉取）
+- Copyright: Copyright (c) 2026 Sliverkiss;Copyright (c) 2026 linguo2625469
+- License: MIT
+- Usage: 独立可执行程序。用 Go 1.23.5 交叉编译上游 `./cmd/server`（`CGO_ENABLED=0 GOOS=linux`，
+  `-trimpath -ldflags="-s -w"`），产物为 `app/src/main/jniLibs/arm64-v8a/libwb2api.so`
+  （SHA-256 `7e1314ba104d4bcb02306f24694d2a5686c4e8c6172297ad3df484f1b88c68eb`）与
+  `app/src/main/jniLibs/x86_64/libwb2api.so`
+  （SHA-256 `afc73f2de49beb6f6054c799fe71428c46a30281c127f5b4268baacf7d42fa66`），随 APK 发布。
+  言出只以子进程方式运行它（仅监听 `127.0.0.1:7863`），不链接其代码。
+- License text:
+
+```
+MIT License
+
+Copyright (c) 2026 Sliverkiss (original project: https://github.com/Sliverkiss/workbuddy2api)
+Copyright (c) 2026 linguo2625469 (this fork: https://github.com/linguo2625469/workbuddy2api-panel)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

@@ -59,9 +59,11 @@
     <string name="settings_mute">Mute the app being used</string>
     <string name="settings_mute_sub">Apps Mika is using stay silent; sound returns when you take over</string>
     <string name="settings_pace">Operating pace</string>
+    <string name="settings_pace_auto">Automatic (default)</string>
+    <string name="settings_pace_auto_detail">No pauses in ordinary apps; slower only in apps that block fast use</string>
     <string name="settings_pace_fast">Fast</string>
     <string name="settings_pace_fast_detail">No pauses between steps; text is filled in at once</string>
-    <string name="settings_pace_standard">Standard (default)</string>
+    <string name="settings_pace_standard">Standard</string>
     <string name="settings_pace_standard_detail">Types like a person and pauses briefly between steps; slower in apps that block fast use</string>
     <string name="settings_pace_human">Human-like</string>
     <string name="settings_pace_human_detail">Slow in every app, reading each screen before going on</string>

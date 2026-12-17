@@ -21,6 +21,10 @@ object MikaLinks {
     /** 检查更新只问 GitHub 发布页(不登录,每小时有次数限制)。 */
     const val LATEST_RELEASE_API = "https://api.github.com/repos/SxLiuYu/allbot/releases/latest"
 
+    /** 自建更新源:言出主动外联拉取版本清单和 APK(公网服务器静态文件);连不上再回退 GitHub。 */
+    const val UPDATE_FEED = "https://relay.sxliuyu.bond/mika/update.json"
+    const val UPDATE_APK_BASE = "https://relay.sxliuyu.bond/mika/"
+
     /** 反馈时预先填进问题模板的设备与版本信息。 */
     data class Device(
         val manufacturer: String,

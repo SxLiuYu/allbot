@@ -11,6 +11,7 @@ class ApkIntegrityTest {
 
     @Test fun acceptsOfficialApk() {
         ApkIntegrity.requireOfficialUrl("${MikaLinks.REPO}/releases/download/v0.2.0/Mika.apk")
+        ApkIntegrity.requireOfficialUrl("${MikaLinks.UPDATE_APK_BASE}mika-0.1.1.apk")
     }
 
     @Test fun rejectsUntrustedDownloads() {
@@ -19,12 +20,17 @@ class ApkIntegrityTest {
             "https://github.com.evil.test/wangzan101/Mika/releases/download/v0.2.0/Mika.apk",
             "https://github.com/other/Mika/releases/download/v0.2.0/Mika.apk",
             "${MikaLinks.REPO}/releases/download/../../other.apk",
-            "${MikaLinks.REPO}/releases/download/%2e%2e/%2E%2e/%2e%2e/%2e%2e/other/x.apk",
+            "${MikaLinks.REPO}/releases/download/%2e%2e/%2E%2e/%2e%2e/%2E%2e/other/x.apk",
             "https://objects.githubusercontent.com/wangzan101/Mika/releases/download/v0.2.0/Mika.apk",
             "${MikaLinks.REPO}/releases/download/v0.2.0/Mika.zip",
             "${MikaLinks.REPO}/releases/tag/v0.2.0",
             "https://user:pass@github.com/wangzan101/Mika/releases/download/v0.2.0/Mika.apk",
             "https://github.com:8443/wangzan101/Mika/releases/download/v0.2.0/Mika.apk",
+            "http://relay.sxliuyu.bond/mika/mika-0.1.1.apk",
+            "https://relay.sxliuyu.bond.evil.test/mika/mika-0.1.1.apk",
+            "https://relay.sxliuyu.bond/other/mika-0.1.1.apk",
+            "${MikaLinks.UPDATE_APK_BASE}../../other.apk",
+            "${MikaLinks.UPDATE_APK_BASE}mika.zip",
         )) rejects { ApkIntegrity.requireOfficialUrl(url) }
     }
 

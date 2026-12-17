@@ -2,7 +2,7 @@
 <resources>
     <string name="appaccess_title">Acceso a apps</string>
     <string name="appaccess_row_sub">Bloquea apps y el uso compartido de pantalla app por app</string>
-    <string name="appaccess_intro">Elige qué apps puede leer y manejar Mika con las herramientas estándar del teléfono. Los comandos de shell, el sandbox y el acceso desde el ordenador (MCP) no están restringidos por este ajuste.</string>
+    <string name="appaccess_intro">Elige qué apps puede leer y manejar Mika con las herramientas estándar del teléfono, y qué apps pueden leer las herramientas de datos de solo lectura del acceso desde el ordenador (MCP). Los comandos de shell y el sandbox no están restringidos por este ajuste.</string>
     <string name="appaccess_privacy">Al clasificar se envían los nombres de las apps y de sus paquetes al modelo de IA; “Actualizar lista de apps” te lo pregunta antes.</string>
     <string name="appaccess_unavailable">No se pueden leer los ajustes de acceso a apps, así que el acceso estándar al teléfono está en pausa. Al restablecer se borran los permisos y categorías guardados.</string>
     <string name="appaccess_reset">Restablecer acceso a apps</string>

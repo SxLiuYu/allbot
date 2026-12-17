@@ -11,6 +11,7 @@ import android.os.Build
 import android.view.Display
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityWindowInfo
+import com.wangzan101.mika.core.phone.PhoneNotificationInfo
 import com.wangzan101.mika.core.uistate.ScreenEvent
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
@@ -71,12 +72,20 @@ open class ScreenAccessibility : AccessibilityService() {
         }
         val access = (application as com.wangzan101.mika.MikaApp).appAccess.current()
         if (access.denial(event.packageName?.toString()) != null) return
-        if (event.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED && notifications.subscriptionCount.value > 0) {
+        if (event.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
             val notification = event.parcelableData as? Notification
-            val title = notification?.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString()
-            val body = notification?.extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString()
-            val text = listOfNotNull(title, body).joinToString(" ").ifBlank { event.text.joinToString(" ") }
-            notifications.tryEmit(ScreenEvent("notification", event.packageName?.toString(), text.take(2_000)))
+            val rawTitle = notification?.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString()
+            val rawBody = notification?.extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString()
+            val pkg = event.packageName?.toString()
+            // 没订阅也要留历史：通知栏消息过去就过去了,不存下来电脑端就没得读
+            val title = rawTitle ?: event.text.firstOrNull()?.toString()
+            val body = rawBody ?: notification?.extras?.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
+                ?: event.text.drop(1).joinToString(" ").ifEmpty { null }
+            rememberNotification(packageName, System.currentTimeMillis(), pkg, title, body)
+            if (notifications.subscriptionCount.value > 0) {
+                val text = listOfNotNull(rawTitle, rawBody).joinToString(" ").ifBlank { event.text.joinToString(" ") }
+                notifications.tryEmit(ScreenEvent("notification", pkg, text.take(2_000)))
+            }
         }
         // 没人订阅就不复制、不查屏号,事件很密
         if (events.subscriptionCount.value == 0) return
@@ -212,6 +221,30 @@ open class ScreenAccessibility : AccessibilityService() {
 
         /** 窗口每加上、拿掉、换页一次就加一(任何屏上的都算);只用来判断「窗口自上次以来变没变」,值本身没有含义。 */
         fun windowGeneration(): Long = windowGeneration.get()
+
+        private const val RECENT_NOTIFICATION_MAX = 50
+        private const val NOTIFICATION_DEDUP_MS = 3_000L
+        private val notificationLock = Any()
+        private val notificationHistory = ArrayDeque<PhoneNotificationInfo>()
+
+        /** 记一条通知:3 秒内同一包名+标题+正文只记一次,Mika 自己的通知不记。 */
+        private fun rememberNotification(ownPackage: String?, atMs: Long, packageName: String?, title: String?, text: String?) {
+            if (packageName == ownPackage) return
+            synchronized(notificationLock) {
+                if (notificationHistory.any {
+                        it.packageName == packageName && it.title == title && it.text == text && atMs - it.atMs < NOTIFICATION_DEDUP_MS
+                    }) return
+                notificationHistory.addLast(PhoneNotificationInfo(atMs, packageName, title, text))
+                while (notificationHistory.size > RECENT_NOTIFICATION_MAX) notificationHistory.removeFirst()
+            }
+        }
+
+        /** 最近的通知:[sinceMs] 之后(含)的,按时间正序返回最新的 [limit] 条。 */
+        fun recentNotifications(limit: Int, sinceMs: Long?): List<PhoneNotificationInfo> = synchronized(notificationLock) {
+            notificationHistory.filter { sinceMs == null || it.atMs >= sinceMs }
+                .takeLast(limit.coerceIn(1, RECENT_NOTIFICATION_MAX))
+        }
+
         private val notifications = MutableSharedFlow<ScreenEvent>(
             extraBufferCapacity = EVENT_BUFFER,
             onBufferOverflow = BufferOverflow.DROP_OLDEST,

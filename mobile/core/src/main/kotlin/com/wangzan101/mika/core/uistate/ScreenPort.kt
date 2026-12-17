@@ -278,6 +278,11 @@ interface ScreenPort {
         WheelOutcome(false, null, null, 0, "none", error = "unsupported")
     suspend fun waitStable(timeoutMs: Long): Boolean
     /**
+     * 等这块屏连续 [quietMs] 没有界面事件，最多 [timeoutMs]；不支持的端口退回 [waitStable]。
+     * 给批处理里步骤之间用：只要足够安静就接着做，不按整段读屏的安静窗口等。
+     */
+    suspend fun waitStableBrief(timeoutMs: Long, quietMs: Long): Boolean = waitStable(timeoutMs)
+    /**
      * 等这块屏的下一次界面变化,最多 [timeoutMs];等到返回 true。事件驱动的端口在有界面事件(无障碍事件、页面变动)时醒来,
      * 不支持的端口等满时限返回 false,由调用方按间隔重读。
      */

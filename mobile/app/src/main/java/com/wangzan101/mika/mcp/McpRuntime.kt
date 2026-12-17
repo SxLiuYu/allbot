@@ -16,6 +16,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import com.wangzan101.mika.core.mcp.McpUsb
+import com.wangzan101.mika.core.phone.PhoneDataPort
 import com.wangzan101.mika.core.shell.HelperHandoff
 import com.wangzan101.mika.device.AndroidDeviceAccess
 import com.wangzan101.mika.core.remote.RemoteTasks
@@ -45,6 +46,8 @@ class McpRuntime(
     val device: AndroidDeviceAccess,
     val relaySettings: RelaySettings,
     calls: com.wangzan101.mika.core.calls.PhoneCallPort? = null,
+    /** 只读手机数据;为 null 时 MCP 不暴露这三个工具。 */
+    phoneData: PhoneDataPort? = null,
 ) {
     private val _state = MutableStateFlow<McpServerState>(McpServerState.Off)
     val state: StateFlow<McpServerState> = _state.asStateFlow()
@@ -55,7 +58,7 @@ class McpRuntime(
         // 和 DiagnosticsCollector 一样按需现构造一个只读入口,不额外持有整个存储。
         runs = com.wangzan101.mika.record.RunStore(context.applicationContext).reader(),
         // history / records 这两个形参来自上游 3f34ad82，本分支的 RemoteEndpoints 没有；只接通话。
-        calls = calls)
+        calls = calls, phoneData = phoneData)
     private val relayAccess = RemoteAccess(token = { if (relaySettings.config.value.enabled) settings.token() else null })
     // 经网关来的请求要另开「允许经网关唤醒和解锁」才看得到屏幕能力;手机上的远程亮屏与解锁许可照样要开。
     private val relay = RelayClient(CoroutineScope(SupervisorJob() + Dispatchers.IO), { req ->

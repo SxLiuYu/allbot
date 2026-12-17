@@ -79,7 +79,7 @@ fun PhoneOpsScreen(
                     MikaIcons.Link, PhoneSetupCopy.ROW_TITLE,
                     if (reconnect && helper is BuiltinShellStatus.Failed) PhoneSetupCopy.failure(helper.reason).title
                     else PhoneSetupCopy.statusLine(helper, status.usbDebugging),
-                    onClick = { onProblem(Problem.PhoneHelper(helper)) },
+                    onClick = if (helper != BuiltinShellStatus.Running) ({ onProblem(Problem.PhoneHelper(helper)) }) else null,
                 ) { if (reconnect) RowValue(PhoneSetupCopy.RECONNECT, ValueTone.Link) else RowValue(hText, hTone) }
             }
             val (notifText, notifTone) = StatusCopy.notificationSummary(status.notificationOverview().summary)
@@ -185,7 +185,7 @@ data class ParallelSetting(val max: Int, val limit: ParallelLimit)
 
 /**
  * 设置 › 干活时:屏幕常亮、被操作的 App 静音(默认都开,可以关);[parallel] 不为空(实验开关打开了)时多一行同时进行的任务数。
- * 下面一组是操作节奏:快 / 标准(默认) / 像人,选了下一个任务起生效。
+ * 下面一组是操作节奏:自动(默认) / 快 / 标准 / 像人,选了下一个任务起生效。
  */
 @Composable
 fun DuringWorkScreen(
@@ -229,6 +229,7 @@ fun DuringWorkScreen(
 @Composable
 private fun paceLabel(p: OperatingPace): String = stringResource(
     when (p) {
+        OperatingPace.AUTO -> R.string.settings_pace_auto
         OperatingPace.FAST -> R.string.settings_pace_fast
         OperatingPace.STANDARD -> R.string.settings_pace_standard
         OperatingPace.HUMAN -> R.string.settings_pace_human
@@ -238,6 +239,7 @@ private fun paceLabel(p: OperatingPace): String = stringResource(
 @Composable
 private fun paceDetail(p: OperatingPace): String = stringResource(
     when (p) {
+        OperatingPace.AUTO -> R.string.settings_pace_auto_detail
         OperatingPace.FAST -> R.string.settings_pace_fast_detail
         OperatingPace.STANDARD -> R.string.settings_pace_standard_detail
         OperatingPace.HUMAN -> R.string.settings_pace_human_detail

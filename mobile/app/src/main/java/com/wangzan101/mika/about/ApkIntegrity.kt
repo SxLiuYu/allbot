@@ -22,13 +22,16 @@ class ApkRejected(val reason: Reason) : Exception(reason.name) {
  */
 internal object ApkIntegrity {
     private val official = "${MikaLinks.RELEASES}/download/".toHttpUrl()
+    private val feed = MikaLinks.UPDATE_APK_BASE.toHttpUrl()
+
+    private fun under(parsed: okhttp3.HttpUrl, base: okhttp3.HttpUrl): Boolean =
+        parsed.isHttps && parsed.host == base.host && parsed.port == 443 &&
+            parsed.username.isEmpty() && parsed.password.isEmpty() &&
+            parsed.encodedPath.startsWith(base.encodedPath) && parsed.encodedPath.endsWith(".apk", ignoreCase = true)
 
     fun requireOfficialUrl(url: String) {
         val parsed = url.toHttpUrl()
-        require(parsed.isHttps && parsed.host == official.host && parsed.port == 443)
-        require(parsed.username.isEmpty() && parsed.password.isEmpty())
-        require(parsed.encodedPath.startsWith(official.encodedPath))
-        require(parsed.encodedPath.endsWith(".apk", ignoreCase = true))
+        require(under(parsed, official) || under(parsed, feed))
     }
 
     /** 给了摘要就必须是 sha256 且对得上;别的写法也算对不上,不放过。 */

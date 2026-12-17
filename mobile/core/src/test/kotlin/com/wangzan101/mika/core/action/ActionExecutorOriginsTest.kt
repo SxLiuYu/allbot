@@ -98,7 +98,7 @@ class ActionExecutorOriginsTest(private val label: String, private val action: I
     }
 
     companion object {
-        private val ORIGINS = listOf(Origin.Model(3), Origin.Batch(3), Origin.Script(3), Origin.Replay)
+        private val ORIGINS = listOf(Origin.Model(3), Origin.Batch(3), Origin.Script(3), Origin.Replay, Origin.Local)
         private val ACTIONS = listOf("确认支付" to IrrevAction.pay, "提交订单" to IrrevAction.order)
 
         @JvmStatic

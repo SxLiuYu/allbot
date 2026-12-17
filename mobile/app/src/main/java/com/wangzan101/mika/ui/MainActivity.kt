@@ -115,6 +115,8 @@ class MainActivity : ComponentActivity() {
         (application as MikaApp).updates.autoCheckInBackground()
         // 电脑连接开着、服务却不在(被系统停过、从后台没能起来):界面在前台时补起来
         (application as MikaApp).mcp.ensureRunning()
+        // 登录过 WorkBuddy 账号的话，补拉起本机模型反代服务（后台线程，不阻塞界面）
+        (application as MikaApp).workBuddy.ensureStartedAsync()
     }
 
     override fun onResume() {
@@ -236,9 +238,11 @@ private fun MikaRoot(store: ProviderStore, monitor: SystemStatusMonitor, activit
     val status by monitor.status.collectAsState()
     val roles by store.roles.collectAsState()
     val hasMain = roles.main != null
-    val check = Prerequisites.check(status, hasMain)
     val context = LocalContext.current
     val app = context.applicationContext as MikaApp
+    // 任务交给电脑（engine 开着）时，手机上不需要本机模型：
+    // 不这么写的话，消息会被「还缺：还没有能用的模型」拦住，开关等于白开（模拟器上实测）。
+    val check = Prerequisites.check(status, hasMainModel = hasMain || app.alldotSettings.engineOn())
     // 查到的新版本:侧栏、设置首页、关于页的红点都看它
     val updateState by app.updates.state.collectAsState()
     LaunchedEffect(requestedConversation) {
@@ -265,7 +269,7 @@ private fun MikaRoot(store: ProviderStore, monitor: SystemStatusMonitor, activit
     fun onboardingInputs() = Onboarding.Inputs(
         hasMainModel = store.roles.value.main != null,
         modelSetupDone = onboardingState.modelSetupDone(),
-        phoneNeeded = status.builtinShell != BuiltinShellStatus.Running && status.sdkInt >= Prerequisites.MIN_SDK,
+        phoneNeeded = !Prerequisites.check(status, hasMainModel = true).phoneReady,
         phoneGuideSeen = phoneSetup.guideSeen(),
         primaryUse = onboardingState.primaryUse(),
     )
@@ -279,8 +283,14 @@ private fun MikaRoot(store: ProviderStore, monitor: SystemStatusMonitor, activit
             null -> nav.reset()
         }
     }
+    // 绑好了电脑上的 alldot：首页就是 alldot，手机上不再走「配模型」那套本机上手流程
+    // （本机的对话页仍然在下面一层，按返回就回到它，没删掉）。
+    val alldotBound = remember { app.alldotSettings.isConfigured() }
     LaunchedEffect(Unit) {
-        if (onboarding == null) Onboarding.start(onboardingInputs())?.let(::goOnboarding)
+        if (onboarding == null && !alldotBound) Onboarding.start(onboardingInputs())?.let(::goOnboarding)
+    }
+    LaunchedEffect(onboarding, alldotBound) {
+        if (onboarding == null && alldotBound && nav.current == Route.Chat) nav.push(Route.Alldot)
     }
     val phoneSetupNeeded by phoneSetup.needed.collectAsState()
     // 页面有自己的返回处理时(设置页里的子页、侧栏)由它们先接;这里只管退回上一页
@@ -362,7 +372,7 @@ private fun MikaRoot(store: ProviderStore, monitor: SystemStatusMonitor, activit
                 )
             }
         }
-        Route.Settings -> {
+        Route.Settings -> screenStates.SaveableStateProvider(Route.Settings.name) {
             val registry = remember { WebSites.registry(context) }
             val sites by registry.entries.collectAsState()
             val webSites = WebSitesState(
@@ -375,8 +385,12 @@ private fun MikaRoot(store: ProviderStore, monitor: SystemStatusMonitor, activit
             SettingsScreen(store, status, release, onFix, onBack = back, onOpenMemory = { nav.push(Route.Memory) },
                 onOpenModels = { nav.push(Route.Models) }, webSites = webSites,
                 autonomous = autonomous, onAutonomous = app.approvalControl::setAutonomous,
-                updateVersion = updateState.update?.version, onOpenAbout = { nav.push(Route.About) })
+                updateVersion = updateState.update?.version, onOpenAbout = { nav.push(Route.About) },
+                onOpenAlldot = { nav.push(Route.Alldot) },
+                onOpenWorkBuddyPanel = { nav.push(Route.WorkBuddyPanel) })
         }
+        Route.Alldot -> AlldotScreen(app.alldotSettings, onBack = back)
+        Route.WorkBuddyPanel -> WorkBuddyPanelScreen(app.workBuddy, onBack = back)
         Route.Models -> ModelsScreen(store, onBack = back, onOpenSpeech = { nav.push(Route.SpeechModel) })
         Route.SpeechModel -> SpeechModelScreen(store, onBack = back)
         Route.About -> AboutScreen(

@@ -52,9 +52,11 @@
     <string name="settings_mute">Silenciar o app em uso</string>
     <string name="settings_mute_sub">Os apps que o Mika usa ficam em silêncio; o som volta quando você assume o controle</string>
     <string name="settings_pace">Ritmo de operação</string>
+    <string name="settings_pace_auto">Automático (padrão)</string>
+    <string name="settings_pace_auto_detail">Sem pausas em apps normais; mais lento só em apps que bloqueiam o uso rápido</string>
     <string name="settings_pace_fast">Rápido</string>
     <string name="settings_pace_fast_detail">Sem pausas entre os passos; o texto é preenchido de uma vez</string>
-    <string name="settings_pace_standard">Padrão (recomendado)</string>
+    <string name="settings_pace_standard">Padrão</string>
     <string name="settings_pace_standard_detail">Digita como uma pessoa e faz pausas curtas entre os passos; mais lento em apps que bloqueiam o uso rápido</string>
     <string name="settings_pace_human">Como uma pessoa</string>
     <string name="settings_pace_human_detail">Lento em todos os apps, lendo cada tela antes de seguir</string>

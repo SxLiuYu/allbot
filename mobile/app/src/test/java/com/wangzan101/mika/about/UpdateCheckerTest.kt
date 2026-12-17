@@ -23,6 +23,7 @@ class UpdateCheckerTest {
 
     private val server = MockWebServer()
     private var github: MockResponse = MockResponse().setResponseCode(500)
+    private var feed: MockResponse? = null
     private val hits = mutableListOf<String>()
     private var clock = 1_000_000_000L
 
@@ -31,6 +32,7 @@ class UpdateCheckerTest {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 hits += request.path.orEmpty()
+                if (request.path == "/feed" && feed != null) return feed!!
                 return github
             }
         }
@@ -40,9 +42,10 @@ class UpdateCheckerTest {
     @After
     fun stop() = server.shutdown()
 
-    private fun checker(current: String = "0.1.0") = UpdateChecker(
+    private fun checker(current: String = "0.1.0", feedUrl: String? = null) = UpdateChecker(
         tmp.root.resolve("update.json"), current,
         releaseApi = server.url("/api").toString(),
+        feedUrl = feedUrl,
         now = { clock },
     )
 
@@ -63,6 +66,22 @@ class UpdateCheckerTest {
         val req = server.takeRequest()
         assertEquals("application/vnd.github+json", req.getHeader("Accept"))
         assertTrue(req.getHeader("User-Agent")!!.startsWith("Mika/"))
+    }
+
+    @Test
+    fun feedIsTriedBeforeGitHub() = runTest {
+        feed = MockResponse().setBody(
+            """{"version":"0.3.0","name":"Mika 0.3.0","notes":"- 外联更新","date":"2026-12-16","apk_url":"https://relay.sxliuyu.bond/mika/mika-0.3.0.apk","apk_size":123,"apk_sha256":"sha256:abc"}""",
+        )
+        val c = checker(feedUrl = server.url("/feed").toString())
+        c.check(manual = true)
+        val s = c.state.value
+        assertEquals(CheckStatus.Done, s.status)
+        assertEquals("0.3.0", s.update?.version)
+        assertEquals("https://relay.sxliuyu.bond/mika/mika-0.3.0.apk", s.update?.apkUrl)
+        assertEquals(123L, s.update?.apkSize)
+        assertEquals("sha256:abc", s.update?.apkDigest)
+        assertEquals(listOf("/feed"), hits)
     }
 
     @Test

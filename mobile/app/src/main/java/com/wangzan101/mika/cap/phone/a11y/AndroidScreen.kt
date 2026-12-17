@@ -283,6 +283,11 @@ class AndroidScreen(
         withEventClock { clock -> clock.awaitQuiet(QUIET_MS, timeoutMs) }
     }
 
+    override suspend fun waitStableBrief(timeoutMs: Long, quietMs: Long): Boolean = withContext(Dispatchers.IO) {
+        if (!hasDisplay) return@withContext true
+        withEventClock { clock -> clock.awaitQuiet(quietMs.coerceAtLeast(1), timeoutMs) }
+    }
+
     /** 这块虚拟屏的下一条界面事件(悬停一类不算);屏还没开时等满时限。 */
     override suspend fun awaitChange(timeoutMs: Long): Boolean = withContext(Dispatchers.IO) {
         if (!hasDisplay) { delay(timeoutMs.coerceAtLeast(0)); return@withContext false }

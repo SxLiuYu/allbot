@@ -117,6 +117,7 @@ class AppAccessScreenPort(
 
     // ---------- 等待与事件 ----------
     override suspend fun waitStable(timeoutMs: Long) = checked { inner.waitStable(timeoutMs) }
+    override suspend fun waitStableBrief(timeoutMs: Long, quietMs: Long) = checked { inner.waitStableBrief(timeoutMs, quietMs) }
     override suspend fun awaitChange(timeoutMs: Long) = checked { inner.awaitChange(timeoutMs) }
     override suspend fun waitFor(condition: String, value: String?, timeoutMs: Long) = checked { inner.waitFor(condition, value, timeoutMs) }
     override suspend fun nextEvent(kind: String, packageName: String?, timeoutMs: Long) = checked { inner.nextEvent(kind, packageName, timeoutMs) }
