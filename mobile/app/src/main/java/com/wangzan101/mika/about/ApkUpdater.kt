@@ -110,9 +110,9 @@ class ApkUpdater(private val context: Context, private val net: NetProxy = NetPr
 
     /**
      * 只接受本应用、更高版本、同一签名的完整附件;没通过就删掉文件并抛 [ApkRejected]。
-     * 系统安装器之后还会再验签名并要求用户确认。
+     * 静默安装(内置助手)和系统安装器共用这一步校验。
      */
-    fun installIntent(release: ReleaseInfo): Intent {
+    fun verifiedForInstall(release: ReleaseInfo): File {
         check(state(release).phase == DownloadPhase.Ready)
         ApkIntegrity.requireOfficialUrl(requireNotNull(release.apkUrl))
         val target = requireNotNull(file)
@@ -128,6 +128,15 @@ class ApkUpdater(private val context: Context, private val net: NetProxy = NetPr
             cancel()
             throw e
         }
+        return target
+    }
+
+    /**
+     * 系统安装器的 Intent;没通过校验会删掉文件并抛 [ApkRejected]。
+     * 系统安装器之后还会再验签名并要求用户确认。
+     */
+    fun installIntent(release: ReleaseInfo): Intent {
+        val target = verifiedForInstall(release)
         val uri = if (viaApp) FileProvider.getUriForFile(context, "${context.packageName}.updatefiles", target)
             else manager.getUriForDownloadedFile(prefs.getLong("id", -1)) ?: error("missing APK")
         return Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")

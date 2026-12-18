@@ -47,7 +47,7 @@
     <string name="about_update_retry">Download again</string>
     <string name="about_update_cancel">Delete download</string>
     <string name="about_update_working">Working…</string>
-    <string name="about_update_install_hint">When downloaded, tap “Install update” and confirm in the system installer. You may first need to allow Mika to install unknown apps.</string>
+    <string name="about_update_install_hint">When downloaded, tap “Install update”. With the built-in helper it installs silently after you confirm; otherwise the system installer opens for confirmation.</string>
     <string name="about_update_error">Download or installation did not complete. Please try again later.</string>
     <string name="about_update_bad_file">The downloaded package is incomplete or does not match the release. It was deleted; please download again.</string>
     <string name="about_update_not_newer">The downloaded package is not newer than the installed Mika. It was deleted.</string>

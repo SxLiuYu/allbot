@@ -7,7 +7,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,6 +28,8 @@ import com.wangzan101.mika.about.ApkRejected
 import com.wangzan101.mika.about.ApkUpdater
 import com.wangzan101.mika.about.DownloadPhase
 import com.wangzan101.mika.about.ReleaseInfo
+import com.wangzan101.mika.about.SilentApkInstall
+import com.wangzan101.mika.cap.phone.PhoneServices
 import com.wangzan101.mika.ui.components.ButtonKind
 import com.wangzan101.mika.ui.components.MikaButton
 import com.wangzan101.mika.ui.theme.MikaTheme
@@ -40,11 +44,13 @@ import kotlinx.coroutines.withContext
 internal fun UpdateDownloadControls(release: ReleaseInfo) {
     val context = LocalContext.current
     val updater = remember { ApkUpdater(context.applicationContext) }
+    val phone = remember(context) { (context.applicationContext as? PhoneServices.Owner)?.phone }
     val scope = rememberCoroutineScope()
     var state by remember(release.apkUrl) { mutableStateOf(ApkDownloadState()) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<Int?>(null) }
     var refresh by remember { mutableIntStateOf(0) }
+    var confirmSilent by remember { mutableStateOf(false) }
 
     fun run(action: suspend () -> Unit) {
         if (busy) return
@@ -70,13 +76,31 @@ internal fun UpdateDownloadControls(release: ReleaseInfo) {
         }
     }
 
-    fun install() = run {
+    suspend fun systemInstall() {
         val intent = withContext(Dispatchers.IO) { updater.installIntent(release) }
         context.startActivity(intent)
     }
 
+    fun installSystem() = run { systemInstall() }
+
+    fun installWithHelper() = run {
+        val shell = phone?.hub?.shell?.value
+        if (shell != null) {
+            val file = withContext(Dispatchers.IO) { updater.verifiedForInstall(release) }
+            val runner = SilentApkInstall.ShellRunner { command ->
+                runCatching { shell.runCommand(command) }.getOrNull()?.let { b ->
+                    SilentApkInstall.ShellResult(b.getInt("exitCode", -1), b.getString("output").orEmpty())
+                }
+            }
+            val outcome = withContext(Dispatchers.IO) { SilentApkInstall(runner).install(file) }
+            if (outcome is SilentApkInstall.Outcome.Installed) return@run
+        }
+        // 助手不在、旧助手不认或静默安装失败:退回系统安装器让用户确认
+        systemInstall()
+    }
+
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        if (context.packageManager.canRequestPackageInstalls()) install()
+        if (context.packageManager.canRequestPackageInstalls()) installSystem()
     }
 
     LaunchedEffect(release.apkUrl, refresh) {
@@ -97,12 +121,33 @@ internal fun UpdateDownloadControls(release: ReleaseInfo) {
         onDownload = { run { withContext(Dispatchers.IO) { updater.download(release) } } },
         onCancel = { run { withContext(Dispatchers.IO) { updater.cancel() } } },
         onInstall = {
-            if (context.packageManager.canRequestPackageInstalls()) install()
-            else run {
-                permission.launch(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")))
+            when {
+                phone?.hub?.shell?.value != null -> confirmSilent = true
+                context.packageManager.canRequestPackageInstalls() -> installSystem()
+                else -> run {
+                    permission.launch(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")))
+                }
             }
         },
     )
+
+    if (confirmSilent) {
+        AlertDialog(
+            onDismissRequest = { confirmSilent = false },
+            title = { Text(stringResource(R.string.about_update_title, release.version)) },
+            text = { Text(stringResource(R.string.about_update_install_hint)) },
+            confirmButton = {
+                TextButton(onClick = { confirmSilent = false; installWithHelper() }) {
+                    Text(stringResource(R.string.about_update_install))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmSilent = false }) {
+                    Text(stringResource(R.string.about_update_later))
+                }
+            },
+        )
+    }
 }
 
 @Composable

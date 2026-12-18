@@ -5,6 +5,8 @@ import com.wangzan101.mika.i18n.ResourceTexts
 import com.wangzan101.mika.i18n.UiText
 import com.wangzan101.mika.i18n.AppLanguage
 import android.app.Application
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.util.Log
 import com.wangzan101.mika.chat.ConversationDeleter
@@ -27,6 +29,7 @@ import com.wangzan101.mika.memory.MemoryRuntime
 import com.wangzan101.mika.settings.ApprovalControl
 import com.wangzan101.mika.settings.ApprovalStore
 import com.wangzan101.mika.settings.FeatureFlags
+import com.wangzan101.mika.about.UpdateAutoDownload
 import com.wangzan101.mika.cap.phone.PhoneServices
 import com.wangzan101.mika.replay.FileRouteStore
 import com.wangzan101.mika.settings.ProviderStore
@@ -47,6 +50,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -369,6 +373,8 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         scope.launch { runCatching { WebFiles.clearStale(this@MikaApp, SandboxDirs(this@MikaApp).gate) } }
         // 更新已经装上后,关于页下好的安装包
         scope.launch(Dispatchers.IO) { runCatching { com.wangzan101.mika.about.ApkUpdater(this@MikaApp).dropInstalled() } }
+        // 查到新版就在 Wi-Fi 下自动下载,手机确认后由内置助手静默安装;没 Wi-Fi 不偷跑流量
+        autoDownloadUpdates()
         // 运行环境没准备好(首次启动、Mika 升级后)就在后台准备,不联网、对用户不可见
         RuntimePreparer.ensure(this)
         // 沙箱就绪(启动时已就绪,或刚装好)就把技能目录核对一次:App 更新带来的脚本马上能用
@@ -377,6 +383,27 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
             val state = SandboxState.get(this@MikaApp)
             runCatching { SkillsSync.sync(SandboxDirs(this@MikaApp)) { state.status.value is SandboxStatus.Ready } }
         }
+    }
+
+    private fun autoDownloadUpdates() {
+        val cm = getSystemService(ConnectivityManager::class.java) ?: return
+        val updater = com.wangzan101.mika.about.ApkUpdater(this)
+        var attempted: String? = null
+        scope.launch {
+            updates.state.collect { s ->
+                val release = s.update ?: return@collect
+                UpdateAutoDownload.next(release, onWifi(cm), attempted) ?: return@collect
+                attempted = release.apkUrl
+                withContext(Dispatchers.IO) {
+                    runCatching { updater.download(release) }.onFailure { Log.w("MikaUpdate", "auto download failed", it) }
+                }
+            }
+        }
+    }
+
+    private fun onWifi(cm: ConnectivityManager): Boolean {
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
+        return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
     }
 
     /**
