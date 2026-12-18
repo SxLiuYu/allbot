@@ -59,7 +59,7 @@ fun AlldotSettingsScreen(settings: AlldotSettings, onBack: () -> Unit, onConnect
                 OutlinedTextField(
                     token, { token = it },
                     label = { Text("桥令牌") },
-                    supportingText = { Text("电脑上 C:/Users/1/.allbot/dot/bridge-token 里的那串") },
+                    supportingText = { Text("电脑上 ~/.allbot/dot/bridge-token 里的那串") },
                     modifier = Modifier.fillMaxWidth(), singleLine = true,
                     enabled = tokenLoaded,
                 )
