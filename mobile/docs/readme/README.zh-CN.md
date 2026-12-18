@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 6261cc8acd83 -->
+<!-- translated-from: README.md @ 51eb959b01e0 -->
 <div align="center">
 
 <img src="../media/logo.png" alt="Mika" width="88" />
@@ -89,7 +89,7 @@
 | **文件与计算** | 每个对话一个 Linux 沙箱，跑 Python、Node 和 shell，处理你发来的文件（arm64） |
 | **电脑上也能用** | 电脑上的 AI 工具通过 CLI + Skill 或 MCP 给 Mika 派任务（[从电脑使用 Mika](../computer.md)） |
 
-默认是**询问模式**：只有花钱（下单、付款）先问你，其他事直接做完；也可以换成**自主模式**。详见[询问与自主](../modes.md)。
+默认是**询问模式**：花钱（下单、付款）或删除数据前先问你，其他事直接做完；也可以换成**自主模式**。详见[询问与自主](../modes.md)。
 
 每一项怎么用、有哪些细节，见[详细说明](../features.md)。
 

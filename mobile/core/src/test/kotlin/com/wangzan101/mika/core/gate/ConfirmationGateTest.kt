@@ -100,6 +100,13 @@ class ConfirmationGateTest {
         assertTrue(approved(req(IrrevAction.send, "com.a", target = "张")).permits(hit(IrrevAction.send), chat(peer = "张"), 2) is Permit.Mismatch)
     }
 
+    @Test fun deleteApprovalNeedsNoAmountButStillBindsTarget() {
+        val del = ScreenSnapshot("s", "com.a", listOf(el("张三", top = 500), el("删除", top = 600)), 1080, 2400)
+        val r = ConfirmationRequest(IrrevAction.delete, "张三", "删除这条记录", null, "com.a")
+        assertEquals(Permit.Allowed, approved(r).permits(hit(IrrevAction.delete), del, 2))
+        assertTrue(approved(r.copy(target = "李四")).permits(hit(IrrevAction.delete), del, 2) is Permit.Mismatch)
+    }
+
     // 第二轮 3:下单要带金额,而且金额要在屏上
     @Test fun orderAmountMustBeOnScreen() {
         fun order(amount: String?) = ConfirmationRequest(IrrevAction.order, "耳机", "买一副耳机", amount, "com.a")

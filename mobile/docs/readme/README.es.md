@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 6261cc8acd83 -->
+<!-- translated-from: README.md @ 51eb959b01e0 -->
 <div align="center">
 
 <img src="../media/logo.png" alt="Mika" width="88" />
@@ -93,7 +93,7 @@ Después, prueba a decirle: «Pon alarmas mañana a las 9:40 y a las 10:00» o �
 | **Archivos y cálculo** | Un sandbox de Linux por conversación ejecuta Python, Node y shell sobre los archivos que le envías (arm64) |
 | **Desde tu ordenador** | Las herramientas de IA de tu ordenador pueden encargarle tareas a Mika mediante CLI + Skill o MCP ([usar Mika desde un ordenador](../computer.en.md)) |
 
-Por defecto, Mika funciona en **modo Preguntar**: solo te consulta antes de gastar dinero (hacer pedidos, pagar) y todo lo demás lo hace sin más. También puedes cambiar al **modo Autónomo**. Consulta [Preguntar y Autónomo](../modes.en.md).
+Por defecto, Mika funciona en **modo Preguntar**: solo te consulta antes de gastar dinero (hacer pedidos, pagar) o eliminar datos, y todo lo demás lo hace sin más. También puedes cambiar al **modo Autónomo**. Consulta [Preguntar y Autónomo](../modes.en.md).
 
 Para ver cómo funciona cada cosa y los detalles, consulta las [funciones en detalle](../features.en.md).
 

@@ -32,8 +32,8 @@ private class OneButton(label: String) : ScreenPort by FakeScreen() {
 }
 
 /**
- * 同一个花钱的动作,无论从哪条路径来(模型单步、一次多步、页面脚本、经验回放),执行入口给出同样的结论、
- * 同样不执行,运行记录里的确认事件也一样;不花钱的动作(发送、删除、提交和普通点击)照常执行,记录形状只差来源字段。
+ * 同一个花钱或删除的动作,无论从哪条路径来(模型单步、一次多步、页面脚本、经验回放),执行入口给出同样的结论、
+ * 同样不执行,运行记录里的确认事件也一样;不花钱也不删除的动作(发送、提交和普通点击)照常执行,记录形状只差来源字段。
  */
 @RunWith(Parameterized::class)
 class ActionExecutorOriginsTest(private val label: String, private val action: IrrevAction, private val origin: Origin) {
@@ -74,7 +74,7 @@ class ActionExecutorOriginsTest(private val label: String, private val action: I
     }
 
     @Test fun outwardActionsThatSpendNoMoneyRunWithoutAsking() = runTest {
-        for (free in listOf("发送", "删除", "提交")) {
+        for (free in listOf("发送", "提交")) {
             val screen = OneButton(free)
             val tools = toolDispatcher(screen)
             tools.execute(Part.ToolCall("o", "phone_observe", "{}"))
@@ -84,6 +84,21 @@ class ActionExecutorOriginsTest(private val label: String, private val action: I
             assertEquals(listOf("@e1"), screen.taps)
         }
         assertTrue(events.none { it is RunEvent.Confirmation })
+    }
+
+    @Test fun deletingIsRefusedTheSameWay() = runTest {
+        val screen = OneButton("删除")
+        val tools = toolDispatcher(screen)
+        tools.execute(Part.ToolCall("o", "phone_observe", "{}"))
+        val executor = ActionExecutor(tools, OperationGuards(), ConfirmationGate(), gate = {}, recorder = ActionRecorder(sink))
+        val out = executor.run(Part.ToolCall("c5", "phone_tap", """{"ref":"@e1","snapshotId":"s1"}"""), origin)
+        out as ActionOutcome.Refused
+        assertEquals("confirmation_required", out.code)
+        assertEquals(IrrevAction.delete, out.hit?.action)
+        assertEquals("删除", out.hit?.matched)
+        assertTrue("没有执行", screen.taps.isEmpty())
+        val confirmations = events.filterIsInstance<RunEvent.Confirmation>().map { it.copy(atMs = 0) }
+        assertEquals(listOf(RunEvent.Confirmation(0, "delete", "删除", null, null, "required")), confirmations)
     }
 
     @Test fun autonomousActionRunsWithoutApproval() = runTest {

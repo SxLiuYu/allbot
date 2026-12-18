@@ -18,7 +18,7 @@
     <string name="dev_compaction_sub">When many steps need compressing, notes goal, facts, progress and next step</string>
     <string name="dev_group">How Mika works</string>
     <string name="dev_autonomy">Autonomous mode</string>
-    <string name="dev_autonomy_sub">When on, Mika doesn’t ask even before paying and just finishes; when off, it asks only before paying</string>
+    <string name="dev_autonomy_sub">When on, Mika doesn’t ask even before paying or deleting and just finishes; when off, it asks before paying or deleting</string>
     <string name="dev_note">These switches affect how and how fast Mika works. Usually leave them at the defaults.</string>
     <string name="dev_grounding">Vision grounding verified</string>
     <string name="dev_grounding_sub">Turn on once vision model %1$s has been tested to locate things accurately; when off, the positions it marks need other evidence before Mika taps them.</string>

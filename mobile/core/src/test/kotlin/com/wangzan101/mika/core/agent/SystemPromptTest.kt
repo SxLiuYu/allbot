@@ -130,12 +130,25 @@ class SystemPromptTest {
         assertTrue("yes/no question about whether something exists" in p && "is answered: say yes or no" in p)
     }
 
-    @Test fun requestedIrreversibleStepsRunDirectly() {
+    @Test fun sendingRunsDirectlyButMoneyAndDeletingNeedApproval() {
         val p = flat()
         assertTrue("Complete requested actions directly" in p)
-        assertTrue("including actions that spend money, send content" in p)
+        assertTrue("including sending content and changing settings" in p)
         assertTrue("while buying includes payment" in p)
+        assertTrue("A step that spends money or deletes user data needs the user's approval first" in p)
         assertFalse("request_confirmation" in p)
+    }
+
+    @Test fun currentInformationIsLookedUpOnThePhoneBrowser() {
+        val p = flat()
+        assertTrue("For current information (weather, news, prices, schedules), look it up on the phone" in p)
+        assertTrue("open a browser you expect to be installed" in p && "com.android.chrome" in p)
+        assertTrue("ask for it with ask_user first" in p)
+    }
+
+    @Test fun unreadablePermissionDialogsAreHandedOverInsteadOfGuessed() {
+        val p = flat()
+        assertTrue("System permission dialogs (Allow / Don't allow)" in p && "choose only the permission the task needs" in p)
     }
 
     @Test fun handBackRulesSpelledOut() {

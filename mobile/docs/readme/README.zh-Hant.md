@@ -1,4 +1,4 @@
-<!-- translated-from: README.md @ 6261cc8acd83 -->
+<!-- translated-from: README.md @ 51eb959b01e0 -->
 <div align="center">
 
 <img src="../media/logo.png" alt="Mika" width="88" />
@@ -91,7 +91,7 @@
 | **檔案與運算** | 每個對話一個 Linux 沙箱，跑 Python、Node 和 shell，處理你傳來的檔案（arm64） |
 | **電腦上也能用** | 電腦上的 AI 工具透過 CLI + Skill 或 MCP 把任務交給 Mika（[從電腦使用 Mika](../computer.md)） |
 
-預設是**詢問模式**：只有花錢（下單、付款）會先問你，其他事直接做完；也可以改成**自主模式**。詳見[詢問與自主](../modes.md)。
+預設是**詢問模式**：花錢（下單、付款）或刪除資料前會先問你，其他事直接做完；也可以改成**自主模式**。詳見[詢問與自主](../modes.md)。
 
 每一項怎麼用、有哪些細節，見[詳細說明](../features.md)。
 

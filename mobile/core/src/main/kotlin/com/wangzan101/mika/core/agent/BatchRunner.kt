@@ -208,8 +208,9 @@ class BatchRunner(
                     put("error", "confirmation_required")
                     stop.extra.forEach { (k, v) -> put(k, v) }
                     val what = stop.extra["matched"]?.let { (it as JsonPrimitive).content }
-                    put("message", "Step ${stop.index + 1} of ${steps.size} spends money ($what). " +
-                        "It was not run, and the steps after it were not run either. Payment steps never go in do_steps: " +
+                    val deletes = (stop.extra["action"] as? JsonPrimitive)?.content == "delete"
+                    put("message", "Step ${stop.index + 1} of ${steps.size} ${if (deletes) "deletes data" else "spends money"} ($what). " +
+                        "It was not run, and the steps after it were not run either. Steps that spend money or delete data never go in do_steps: " +
                         if (executor.confirms) "follow the step's message (request_confirmation, or hand_to_user for a payment), then do that step on its own as a single tool call."
                         else "do it on its own as a single tool call, not as part of a batch.")
                     put("counts_as_failure", false)

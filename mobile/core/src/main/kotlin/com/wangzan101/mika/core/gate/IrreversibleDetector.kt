@@ -60,7 +60,7 @@ object IrreversibleDetector {
     /** 中文:等于词,或以词开头且只多出几个字(如「发送(1)」)。 */
     val PREFIX_WORDS: Map<IrrevAction, List<String>> = linkedMapOf(
         IrrevAction.send to listOf("发送", "传送", "发布", "发表"),
-        IrrevAction.delete to listOf("清空", "移除", "注销", "退出群聊"),
+        IrrevAction.delete to listOf("清空", "移除", "注销", "退出群聊", "移至回收站", "移入回收站", "移到回收站", "放入回收站"),
         IrrevAction.order to listOf("提交订单"),
     )
     private const val PREFIX_SLACK = 4
@@ -100,6 +100,8 @@ object IrreversibleDetector {
         "send" to IrrevAction.send, "post" to IrrevAction.send, "reply" to IrrevAction.send,
         "pay" to IrrevAction.pay,
         "delete" to IrrevAction.delete, "remove" to IrrevAction.delete, "clear all" to IrrevAction.delete,
+        "move to trash" to IrrevAction.delete, "move to bin" to IrrevAction.delete, "move to recycle bin" to IrrevAction.delete,
+        "erase" to IrrevAction.delete, "empty trash" to IrrevAction.delete, "empty bin" to IrrevAction.delete,
         "place order" to IrrevAction.order, "buy now" to IrrevAction.order, "checkout" to IrrevAction.order,
     )
 

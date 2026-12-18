@@ -65,9 +65,10 @@ internal object Refusals {
             val message = when (code) {
                 "guard_stopped" -> "Mika's operation guard stopped the task."
                 "guard_warning" -> "Mika's operation guard flagged this action; it was not run."
-                "confirmation_required" -> "this step spends money (${hit?.matched})"
-                "confirmation_mismatch" -> "this payment step (${hit?.matched}) does not match what the user approved ($reason)"
-                "approval_unavailable" -> "this step spends money and this run cannot get the user's approval; the action was not run"
+                "confirmation_required" -> if (hit?.action == IrrevAction.delete) "this step deletes data (${hit.matched})" else "this step spends money (${hit?.matched})"
+                "confirmation_mismatch" -> "this ${if (hit?.action == IrrevAction.delete) "delete" else "payment"} step (${hit?.matched}) does not match what the user approved ($reason)"
+                "approval_unavailable" -> if (hit?.action == IrrevAction.delete) "this step deletes data and this run cannot get the user's approval; the action was not run"
+                    else "this step spends money and this run cannot get the user's approval; the action was not run"
                 "target_unresolved" -> "that ref is not on the latest snapshot; call mika.snapshot() again"
                 OWN_APP -> Feedback["own_app"]
                 else -> error("unknown refusal $code")
@@ -86,8 +87,11 @@ internal object Refusals {
     private fun required(hit: Irreversible) = buildJsonObject {
         put("ok", false); put("error", "confirmation_required")
         put("action", hit.action.name); put("matched", hit.matched)
-        put("message", if (hit.action == IrrevAction.pay) "This step is a payment, so it was not run. $PAYMENT_TAKEOVER"
-            else "This step spends money (${hit.action.name}), so it was not run. First call request_confirmation saying where, what is bought and how much it costs, and do it after the user approves. $SINGLE_USE")
+        put("message", when (hit.action) {
+            IrrevAction.pay -> "This step is a payment, so it was not run. $PAYMENT_TAKEOVER"
+            IrrevAction.delete -> "This step deletes user data (${hit.action.name}), so it was not run. First call request_confirmation with action delete, saying what will be deleted and where, and do it after the user approves. $SINGLE_USE"
+            else -> "This step spends money (${hit.action.name}), so it was not run. First call request_confirmation saying where, what is bought and how much it costs, and do it after the user approves. $SINGLE_USE"
+        })
         put("recoverable", true); put("counts_as_failure", false)
     }
 

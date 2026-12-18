@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="confirm_note">돈이 나가는 일은 매번 확인을 받아요.</string>
+    <string name="confirm_note">돈이 나가거나 데이터를 삭제하는 일은 매번 확인을 받아요.</string>
     <string name="confirm_pay">결제</string>
     <string name="confirm_delete">삭제</string>
     <string name="confirm_order">주문하기</string>

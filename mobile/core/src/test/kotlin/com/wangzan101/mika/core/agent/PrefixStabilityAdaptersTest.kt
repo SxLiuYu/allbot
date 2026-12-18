@@ -87,10 +87,9 @@ class PrefixStabilityAdaptersTest {
         )
         override val keys = setOf("instructions", "tools", "input")
         override val replay = "ENC"
-        // 与另外三种不同：Responses 把助手消息、工具调用、回放的推理拆成三个
-        // input item，同样内容的线上字节比 Anthropic/Gemini/OpenAI 兼容多，
-        // 80K 窗口下更早越过压缩触发点（13→12 提前一次，且多压一次到 30）。
-        // 这是接口形态不同导致的，不是实现回归。
+        // Responses 把助手消息、工具调用、回放的推理拆成三个 input item，同样内容的线上字节比
+        // Anthropic/Gemini/OpenAI 兼容多；提示词补充几条规则后 OpenAI 兼容和 Anthropic 也在同样
+        // 的步数越过 80K 窗口的触发点，只有字节略少的 Gemini 晚一步（13、24）。
         override val compactions = listOf(12, 21, 30)
         override fun zone0(body: JsonObject) = body["instructions"].toString() + body["tools"]
         override fun messages(body: JsonObject) = body["input"]!!.jsonArray.map { it.toString() }
@@ -118,7 +117,7 @@ class PrefixStabilityAdaptersTest {
             AnthropicModel(url, "k", "m", Capabilities(true, vision, contextTokens, true), OkHttpClient(), reasoningEffort = "medium")
         override val keys = setOf("system", "tools", "messages")
         override val replay = "SIG"
-        override val compactions = listOf(13, 24)
+        override val compactions = listOf(12, 21, 30)
         override fun zone0(body: JsonObject) = strip(body["system"]!!).toString() + strip(body["tools"]!!)
         override fun messages(body: JsonObject) = body["messages"]!!.jsonArray.map { strip(it).toString() }
         override fun tools(body: JsonObject) = body["tools"]!!.jsonArray.map { strip(it).toString() to it.jsonObject.str("name")!! }
@@ -137,8 +136,8 @@ class PrefixStabilityAdaptersTest {
             GeminiModel(url, "k", "m", Capabilities(true, vision, contextTokens, true), OkHttpClient(), reasoningEffort = "medium")
         override val keys = setOf("systemInstruction", "tools", "contents")
         override val replay = "TS"
-        // 请求字节比另外三种略少,离触发点只差一点:提示词或工具说明长短一变,越过触发点的那一步就可能和另外三种差一步
-        // (曾经是 13、24);现在和另外三种同一步越过
+        // 请求字节比另外四种略少:提示词或工具说明长短一变,越过触发点的那一步就可能和另外四种差一步
+        // (当前 OpenAi 兼容、Anthropic、Responses 是 12、21、30;Gemini 还是 13、24)
         override val compactions = listOf(13, 24)
         override fun zone0(body: JsonObject) = body["systemInstruction"].toString() + body["tools"]
         override fun messages(body: JsonObject) = body["contents"]!!.jsonArray.map { it.toString() }
@@ -161,7 +160,7 @@ class PrefixStabilityAdaptersTest {
         )
         override val keys = setOf("messages", "tools")
         override val replay = null
-        override val compactions = listOf(13, 24)
+        override val compactions = listOf(12, 21, 30)
         override fun zone0(body: JsonObject) = strip(body["messages"]!!.jsonArray.first()).toString() + body["tools"]
         override fun messages(body: JsonObject) = body["messages"]!!.jsonArray.drop(1).map { plain(strip(it).jsonObject).toString() }
         override fun tools(body: JsonObject) =

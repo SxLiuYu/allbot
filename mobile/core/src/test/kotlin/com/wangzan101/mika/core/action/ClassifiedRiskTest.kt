@@ -31,7 +31,7 @@ class ClassifiedRiskTest {
         assertEquals(Risk(ActionRisk.Change), assess("phone_tap"))
         assertEquals(Risk(ActionRisk.External), assess("phone_tap", Irreversible(IrrevAction.send, "发送")))
         assertEquals(Risk(ActionRisk.External), assess("phone_tap", Irreversible(IrrevAction.submit, "提交")))
-        assertEquals(Risk(ActionRisk.Irreversible), assess("phone_tap", Irreversible(IrrevAction.delete, "删除")))
+        assertEquals(Risk(ActionRisk.Irreversible, delete = true), assess("phone_tap", Irreversible(IrrevAction.delete, "删除")))
         assertEquals(Risk(ActionRisk.Unknown), assess("phone_tap", Irreversible(IrrevAction.other, "其他")))
     }
 
@@ -44,7 +44,9 @@ class ClassifiedRiskTest {
         // 账号、密码、安全设置、密码框、看不清的都不是花钱
         for (tool in listOf("phone_tap", "phone_type_text")) assertEquals(false, assess(tool).payment)
         assertEquals(false, assess("phone_tap", Irreversible(IrrevAction.delete, "注销账号")).payment)
-        assertEquals(false, assess("phone_tap", Irreversible(IrrevAction.send, "发送")).payment)
+        assertEquals(true, assess("phone_tap", Irreversible(IrrevAction.delete, "注销账号")).delete)
+        assertEquals(false, assess("phone_tap", Irreversible(IrrevAction.send, "发送")).delete)
+        assertEquals(false, assess("phone_tap", Irreversible(IrrevAction.pay, "付款")).delete)
         // 金额在输入框里(自己打的字)不算;没命中不可逆判定的一般改动不看金额
         val typed = screen.copy(elements = screen.elements + el("@e7", "EditText", "¥25", listOf(0, 600, 999, 700), editable = true))
         assertEquals(false, assess("phone_tap", Irreversible(IrrevAction.submit, "提交"), on = typed).payment)

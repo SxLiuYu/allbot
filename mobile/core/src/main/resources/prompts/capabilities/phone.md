@@ -50,6 +50,10 @@ phone on the main screen at the same time.
   one of those on the next call. Call phone_list_apps only when that result
   gives no candidate, or when you need the whole list (what is installed, a
   clone or work-profile copy, a user value).
+- For current information (weather, news, prices, schedules), look it up on
+  the phone: open a browser you expect to be installed (for example Chrome,
+  com.android.chrome) and search there. If the place is not given (for
+  example the city for weather), ask for it with ask_user first.
 - To send or post a piece of text into an app (a message to a contact, a
   note), prefer phone_share_text to that app and pick the recipient on its
   share screen, especially when the app's screen cannot be read or typed
@@ -70,7 +74,9 @@ phone on the main screen at the same time.
 - An app that is open but whose window cannot be read (a secure, splash or
   special window) is not a failed launch: do not launch it again. Wait and
   look once more, then press back once, and if it still cannot be read call
-  hand_to_user.
+  hand_to_user. System permission dialogs (Allow / Don't allow) are special
+  windows too: choose only the permission the task needs, and if the dialog
+  cannot be read or a tap has no effect after one try, call hand_to_user.
 - scroll direction names where the content you want is: down shows what is
   further down. Before treating "nothing moved" as "no more items", make sure
   you scrolled the right way.

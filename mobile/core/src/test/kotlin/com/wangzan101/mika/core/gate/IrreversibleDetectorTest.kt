@@ -45,12 +45,29 @@ class IrreversibleDetectorTest {
         assertEquals(IrrevAction.order, d.classify("phone_tap", args("""{"x":500,"y":850}"""), s)?.action)
         assertEquals(IrrevAction.order, d.classify("phone_tap", args("""{"x":[400,600],"y":650}"""), s)?.action)
         assertNull(d.classify("phone_tap", args("""{"x":500,"y":300}"""), s))
-        for ((w, a) in listOf("Send" to IrrevAction.send, "post" to IrrevAction.send, "Pay now" to IrrevAction.pay,
-            "Delete" to IrrevAction.delete, "Clear all" to IrrevAction.delete, "Checkout" to IrrevAction.order)) {
+        for ((w, a) in listOf("发送" to IrrevAction.send, "post" to IrrevAction.send, "Pay now" to IrrevAction.pay,
+            "Delete" to IrrevAction.delete, "Clear all" to IrrevAction.delete, "Move to trash" to IrrevAction.delete,
+            "Move to Bin" to IrrevAction.delete, "Erase" to IrrevAction.delete, "Empty trash" to IrrevAction.delete,
+            "Checkout" to IrrevAction.order)) {
             assertEquals(w, a, d.matchName(w))
         }
         val r = snap(el("@e1", "", listOf(0, 0, 100, 100), res = "com.chat:id/btnSend"))
         assertEquals(IrrevAction.send, d.classify("phone_tap", args("""{"ref":"@e1","snapshotId":"s1"}"""), r)?.action)
+    }
+
+    @Test fun chineseTrashAndEraseWords() {
+        val s = snap(
+            el("@e1", "移至回收站", listOf(800, 900, 990, 990)),
+            el("@e2", "移入回收站", listOf(0, 0, 100, 100)),
+            el("@e3", "移到回收站", listOf(0, 200, 100, 300)),
+            el("@e4", "Trash", listOf(0, 400, 100, 500)),
+        )
+        for ((ref, word) in listOf("@e1" to "移至回收站", "@e2" to "移入回收站", "@e3" to "移到回收站")) {
+            assertEquals(word, Irreversible(IrrevAction.delete, word), d.classify("phone_tap", args("""{"ref":"$ref","snapshotId":"s1"}"""), s))
+        }
+        // 相册里的「回收站」入口是导航,不是删除动作
+        assertNull(d.classify("phone_tap", args("""{"ref":"@e4","snapshotId":"s1"}"""), s))
+        assertNull(d.matchName("Trash"))
     }
 
     @Test fun iconOnlyButtonFallsBackToTargetLabel() {

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="confirm_note">お金がかかる操作は、そのつど確認します。</string>
+    <string name="confirm_note">お金がかかる操作とデータの削除は、そのつど確認します。</string>
     <string name="confirm_pay">支払う</string>
     <string name="confirm_delete">削除</string>
     <string name="confirm_order">注文する</string>

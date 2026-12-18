@@ -86,9 +86,12 @@ class DescribedActionsTest {
         assertEquals("confirmation_required", o.code)
         assertEquals(IrrevAction.order, o.hit?.action)
         assertTrue(screen.calls.isEmpty())
-        // 删除不花钱:按描述找到就做
-        assertTrue(run(executor(toolDispatcher(screen)), "phone_tap", """{"element":"删除"}""") is ActionOutcome.Ran)
-        assertEquals(listOf("tap @e4"), screen.calls)
+        // 删除也要用户同意:按描述找到的同样拦下
+        val d = run(executor(toolDispatcher(screen)), "phone_tap", """{"element":"删除"}""")
+        d as ActionOutcome.Refused
+        assertEquals("confirmation_required", d.code)
+        assertEquals(IrrevAction.delete, d.hit?.action)
+        assertTrue(screen.calls.isEmpty())
     }
 
     @Test fun descriptionWithARefIsRejected() = runTest {
@@ -155,17 +158,17 @@ class DescribedActionsTest {
         assertTrue(actions, "\"dialog\"" in actions)
     }
 
-    @Test fun pageDialogIsShownAndAnsweredWithoutAskingWhenItSpendsNoMoney() = runTest {
+    @Test fun pageDialogDeletingAsksForApproval() = runTest {
         val web = FakeWebPort().apply { dialog = PageDialog(PageDialog.CONFIRM, "确定删除这条记录吗?") }
         val tools = toolDispatcher(FakeScreen(), web = web)
         val seen = tools.execute(Part.ToolCall("o", "web_observe", "{}")).content
         assertEquals(JsonPrimitive("确定删除这条记录吗?"), (seen["dialog"] as JsonObject)["message"])
         val e = executor(tools)
         val accept = run(e, "web_interact", """{"action":"dialog","answer":"accept"}""")
-        assertTrue("$accept", accept is ActionOutcome.Ran)
-        assertTrue(web.calls.toString(), "dialog true -" in web.calls)
-        val none = content(run(e, "web_interact", """{"action":"dialog","answer":"accept"}"""))
-        assertEquals(JsonPrimitive("no_dialog"), none["error"])
+        accept as ActionOutcome.Refused
+        assertEquals("confirmation_required", accept.code)
+        assertEquals(IrrevAction.delete, accept.hit?.action)
+        assertTrue(web.calls.toString(), web.calls.none { it.startsWith("dialog true") })
     }
 
     /** 树读不出这一屏(元素表空的);屏上文字由 OCR 给出,坐标已归一到 0–999。 */

@@ -72,6 +72,6 @@ The user says they finished it themselves. Only observe to read the app's curren
 ### loop result 1.o2
 {"ok":false,"error":"parallel_tool_call_skipped","message":"Only the first action ran. Some tools (asking the user, handing over, confirming) must be their own call, or the calls mix screens. Do those one at a time and check the result before the next."}
 ### loop result 1.c
-{"ok":false,"error":"invalid_arguments","message":"amount: required","recoverable":true}
+{"ok":false,"error":"invalid_arguments","message":"amount: required: the total the user will pay, as shown on screen. Only steps that spend money or delete data need approval: do the rest directly","recoverable":true}
 ### loop result 2.c
-{"ok":false,"error":"invalid_arguments","message":"amount: required","recoverable":true}
+{"ok":false,"error":"invalid_arguments","message":"amount: required: the total the user will pay, as shown on screen. Only steps that spend money or delete data need approval: do the rest directly","recoverable":true}

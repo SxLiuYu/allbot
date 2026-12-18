@@ -51,7 +51,7 @@ Any app installed on your phone works, with no per-app integration: Mika looks a
 
 ## Ask / Autonomous
 
-- The default is **Ask**: only spending money (placing orders, paying) is confirmed with you first; sending messages, submitting and deleting are done directly. You can switch to **Autonomous**, which does not ask even before paying. See [Ask and Autonomous](modes.en.md).
+- The default is **Ask**: spending money (placing orders, paying) or deleting data is confirmed with you first; sending messages, submitting and changing settings are done directly. You can switch to **Autonomous**, which does not ask even before paying or deleting. See [Ask and Autonomous](modes.en.md).
 
 ## Memory
 

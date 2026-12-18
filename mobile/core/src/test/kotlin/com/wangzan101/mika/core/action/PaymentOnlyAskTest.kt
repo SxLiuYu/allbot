@@ -14,6 +14,12 @@ import com.wangzan101.mika.core.model.Role
 import com.wangzan101.mika.core.model.StopReason
 import com.wangzan101.mika.core.record.RunEvent
 import com.wangzan101.mika.core.record.RunSink
+import com.wangzan101.mika.core.run.Attendance
+import com.wangzan101.mika.core.run.RunId
+import com.wangzan101.mika.core.run.RunOrigin
+import com.wangzan101.mika.core.run.RunProvenance
+import com.wangzan101.mika.core.run.RunInbox
+import com.wangzan101.mika.core.run.RunSpec
 import com.wangzan101.mika.core.uistate.ActionResult
 import com.wangzan101.mika.core.uistate.ScreenPort
 import com.wangzan101.mika.core.uistate.ScreenSnapshot
@@ -90,6 +96,8 @@ private fun tap(ref: String) = tools(call("phone_tap", """{"ref":"$ref","snapsho
 private fun type(ref: String, text: String) = tools(call("phone_type_text", """{"text":"$text","ref":"$ref","snapshotId":"s1"}"""))
 private val ASK_ORDER get() =
     tools(call("request_confirmation", """{"action":"order","target":"耳机店","content":"一副耳机","amount":"¥25","app":"com.chat"}"""))
+private val ASK_DELETE get() =
+    tools(call("request_confirmation", """{"action":"delete","target":"张三","content":"删除这条记录","app":"com.chat"}"""))
 private val GIVE_UP get() = tools(call("end_not_done", """{"message":"没做"}"""))
 
 private fun FakeModel.result(i: Int): JsonObject =
@@ -100,7 +108,7 @@ private class Settable(var auto: Boolean = false) : ApprovalSettings {
     override fun autonomous() = auto
 }
 
-/** 询问时只有花钱的那一步先问用户;别的(发送、删除、卸载、密码框、一般改动)都直接做。 */
+/** 询问时只有花钱和删除要用户同意;别的(发送、卸载、密码框、一般改动)都直接做。 */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PaymentOnlyAskTest {
     private fun loop(
@@ -120,12 +128,49 @@ class PaymentOnlyAskTest {
         assertTrue(sink.all.none { it is RunEvent.Confirmation })
     }
 
-    @Test fun deletingUninstallingTypingPasswordsAndPlainTapsAllRunWithoutAsking() = runTest {
+    @Test fun uninstallingTypingPasswordsAndPlainTapsRunWithoutAsking() = runTest {
         val s = Chat()
-        val m = FakeModel(OBSERVE, tap("@e7"), tap("@e4"), type("@e5", "x"), tap("@e6"), FINISH)
+        val m = FakeModel(OBSERVE, tap("@e4"), type("@e5", "x"), tap("@e6"), FINISH)
         loop(m, s).run("t")
-        assertEquals(listOf("@e7", "@e4", "@e6"), s.taps)
+        assertEquals(listOf("@e4", "@e6"), s.taps)
         assertEquals(listOf("x"), s.typed)
+    }
+
+    @Test fun deletingAsksFirst() = runTest {
+        val s = Chat(); val sink = Events()
+        val m = FakeModel(OBSERVE, tap("@e7"), GIVE_UP)
+        loop(m, s, sink = sink).run("t")
+        assertTrue(s.taps.isEmpty())
+        val r = m.result(2)
+        assertEquals("confirmation_required", r.s("error"))
+        assertTrue(r.s("message"), "request_confirmation" in r.s("message") && "delete" in r.s("message").lowercase())
+        val audit = sink.all.filterIsInstance<RunEvent.Approval>().single()
+        assertEquals(listOf("model", "delete", "Irreversible", "false", "required"),
+            listOf(audit.source, audit.action, audit.risk, audit.payment.toString(), audit.decision))
+    }
+
+    @Test fun anApprovedDeleteNeedsNoAmountAndRunsOnceOnly() = runTest {
+        val s = Chat()
+        val m = FakeModel(OBSERVE, ASK_DELETE, tap("@e7"), tap("@e7"), GIVE_UP)
+        val l = loop(m, s)
+        val run = async { l.run("t") }
+        advanceUntilIdle()
+        assertTrue(l.state.value is TaskState.WaitingConfirmation)
+        assertEquals(null, (l.state.value as TaskState.WaitingConfirmation).request.amount)
+        l.answerConfirmation(ConfirmChoice.Once)
+        run.await()
+        assertEquals(listOf("@e7"), s.taps)
+        assertEquals("confirmation_required", m.result(4).s("error"))
+    }
+
+    @Test fun remoteDeletionCannotBeApproved() = runTest {
+        val s = Chat()
+        val m = FakeModel(OBSERVE, tap("@e7"), ASK_DELETE, GIVE_UP)
+        val spec = RunSpec(RunId("r"), "删除这条记录", "thread", provenance = RunProvenance(RunOrigin.Mcp, Attendance.Present))
+        loop(m, s).run(spec, RunInbox())
+        assertTrue(s.taps.isEmpty())
+        assertEquals("confirmation_required", m.result(2).s("error"))
+        assertEquals("confirmation_declined", m.result(3).s("error"))
     }
 
     @Test fun placingAnOrderAsksFirst() = runTest {
@@ -163,8 +208,8 @@ class PaymentOnlyAskTest {
         assertEquals("confirmation_required", m.result(4).s("error"))
     }
 
-    @Test fun confirmationIsOnlyForSpendingMoney() = runTest {
-        // 写不出金额的申请(发消息)不交给用户,直接告诉模型去做
+    @Test fun confirmationIsOnlyForSpendingOrDeleting() = runTest {
+        // 写不出金额的发送申请不交给用户,直接告诉模型去做
         val s = Chat()
         val send = tools(call("request_confirmation", """{"action":"send","target":"张三","content":"明天见","app":"com.chat"}"""))
         val m = FakeModel(OBSERVE, send, tap("@e3"), FINISH)
