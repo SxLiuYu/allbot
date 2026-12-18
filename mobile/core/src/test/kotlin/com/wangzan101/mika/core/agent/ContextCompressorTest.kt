@@ -79,18 +79,18 @@ class ContextCompressorTest {
     /** 触发点刚好低于整份请求的窗口:压一次就能回到目标以下,用最轻的一级(留最近 12 次往返)。 */
     private fun justOver(h: List<Message>) = windowFor(uncalibrated(h)) - 1
 
-    @Test fun foldsOldestKeepsRecent12() {
+    @Test fun foldsOldestKeepsRecent8() {
         val h = head + taps(40)
         val c = ContextCompressor(TOOLS).compress(h, contextTokens = justOver(h))
-        assertEquals(28, c.foldedSteps)
-        assertEquals(12, toolRounds(c.messages))
-        // 任务原话与成功标准原样在最前,其后是摘要,再后是最近 12 次往返原样
+        assertEquals(32, c.foldedSteps)
+        assertEquals(8, toolRounds(c.messages))
+        // 任务原话与成功标准原样在最前,其后是摘要,再后是最近 8 次往返原样
         assertEquals(head, c.messages.take(2))
         assertTrue(summary(c.messages) == c.messages[2].plainText())
         assertEquals(ContextKind.Notice, ContextBuilder.kindOf(c.messages[2]))
-        assertEquals(h.takeLast(24), c.messages.drop(3))
+        assertEquals(h.takeLast(16), c.messages.drop(3))
         val s = summary(c.messages)!!
-        assertTrue(s, "Step 1 phone_tap(按钮1) → applied" in s && "Step 28 phone_tap(按钮28) → applied" in s && "Step 29" !in s)
+        assertTrue(s, "Step 1 phone_tap(按钮1) → applied" in s && "Step 32 phone_tap(按钮32) → applied" in s && "Step 33" !in s)
     }
 
     @Test fun appendOnlyBetweenCompactions() {

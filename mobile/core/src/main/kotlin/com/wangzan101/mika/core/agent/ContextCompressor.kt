@@ -41,7 +41,7 @@ data class Compressed(
 class ContextCompressor(
     /** 按调用的工具名查它做的动作。 */
     private val tools: ToolIndex,
-    private val keepRecent: Int = 12,
+    private val keepRecent: Int = 8,
     private val structured: Boolean = false,
     private val diffScreens: Boolean = false,
     private val triggerOverride: Int? = null,

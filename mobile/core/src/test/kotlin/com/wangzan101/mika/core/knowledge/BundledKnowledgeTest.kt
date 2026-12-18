@@ -23,7 +23,7 @@ class BundledKnowledgeTest {
     @Test fun bundledTreesPassValidationAndIndexIsCurrent() {
         val r = KnowledgeIndex.build(resources)
         assertTrue(r.errors.joinToString("\n"), r.errors.isEmpty())
-        assertEquals(mapOf("app" to 23, "site" to 18, "skill" to 6), r.entries.groupingBy { it.kind }.eachCount())
+        assertEquals(mapOf("app" to 26, "site" to 18, "skill" to 6), r.entries.groupingBy { it.kind }.eachCount())
         // 类路径上的索引就是按当前文件生成的那份
         assertEquals(r.entries, catalog.rows)
     }
@@ -35,7 +35,7 @@ class BundledKnowledgeTest {
 
     // App 的 pace 按包名查 App 知识:限制浏览快慢的那几个内置 App 是 careful,别的没有说法
     @Test fun appPaceFollowsTheAppKnowledgeByPackage() {
-        val careful = listOf("xiaohongshu", "wechat", "douyin", "kuaishou", "weibo", "boss-zhipin", "xianyu")
+        val careful = listOf("xiaohongshu", "wechat", "douyin", "douyin-lite", "kuaishou", "weibo", "boss-zhipin", "xianyu")
         val apps = catalog.rows.filter { it.kind == KnowledgeIndex.APP }
         for (name in careful) {
             val row = apps.single { it.name == name }
@@ -46,7 +46,7 @@ class BundledKnowledgeTest {
     }
 
     @Test fun everyEntryHasABody() {
-        assertEquals(41, bundled.size)
+        assertEquals(44, bundled.size)
         assertTrue(bundled.all { !it.body.isNullOrBlank() && it.body!!.length <= KnowledgeIndex.BODY_LIMIT })
         assertTrue(bundled.map { it.name }.containsAll(listOf("wechat", "xianyu", "android-settings", "zhihu.com", "weixin.sogou.com")))
     }
@@ -63,6 +63,24 @@ class BundledKnowledgeTest {
         val store = KnowledgeStore(bundled)
         assertEquals("com.taobao.idlefish", store.packageFor("闲鱼"))
         assertEquals("com.tencent.mm", store.packageFor("微信"))
+        assertEquals("com.taobao.taobao", store.packageFor("淘宝"))
+        assertEquals("com.xunmeng.pinduoduo", store.packageFor("拼多多"))
+        assertEquals("com.ss.android.ugc.aweme.lite", store.packageFor("抖音极速版"))
+    }
+
+    @Test fun shoppingAndVideoLiteAppsHaveProfiles() {
+        val store = KnowledgeStore(bundled)
+        val taobao = store.byPackage("com.taobao.taobao")!!
+        assertEquals("淘宝", taobao.display)
+        assertTrue(taobao.body!!.contains("销量"))
+        val pdd = store.byPackage("com.xunmeng.pinduoduo")!!
+        assertEquals("拼多多", pdd.display)
+        assertTrue(pdd.body!!.contains("销量"))
+        val lite = store.byPackage("com.ss.android.ugc.aweme.lite")!!
+        assertEquals("抖音极速版", lite.display)
+        assertTrue(lite.body!!.contains("搜索"))
+        // 抖音极速版与抖音同样限制浏览快慢
+        assertEquals("careful", catalog.appPace("com.ss.android.ugc.aweme.lite"))
     }
 
     @Test fun longBodyTruncatedWithHint() {

@@ -344,6 +344,10 @@ phone on the main screen at the same time.
 - Use phone_query when you need a particular text, resource ID, or role in a
   large accessibility tree; its results preserve parent context and usable
   refs without encoding an image.
+- The screen returned by an action or read is the current screen: use it.
+  Do not call phone_observe or phone_query again on the same unchanged screen
+  without an action; read again when the result says the screen is still
+  changing, after you act, or when you need a specific text, ID or role.
 - Use phone_find to search further up or down a long list. It observes each
   screen and stops when the target appears or the content stops changing.
 - Use phone_extract for visible text, list rows, or form fields when their
@@ -414,7 +418,8 @@ phone on the main screen at the same time.
 - To check something you saw on an earlier screen (a price, a name, a list
   you scrolled past), call view_past_screens with that result's screenshotId
   instead of navigating back. It shows a past screen, not the current one:
-  never act on its positions, observe first.
+  never act on its positions, observe first. Do not call it for a screen that
+  is still visible in the conversation or on the current screen.
 - If a coordinate tap does not change the screen, do not repeat it unchanged.
   Observe and use an element, a clearer target, or a different route.
 - Enter a whole string with one phone_type_text call, especially for Chinese
@@ -560,7 +565,7 @@ phone_query #95c3f0c509ec
 phone_find #c69fd3077af9
 phone_extract #0337f4382b5a
 phone_collect #1c618ca0afce
-phone_wait #fd7ddfca273f
+phone_wait #1e886e679ba6
 phone_event #2efbbb6235c9
 phone_dialog #36d1b722a4d9
 phone_gesture #c844049b564b

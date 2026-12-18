@@ -115,14 +115,14 @@ internal object PhoneWait : PhoneTool {
     override val def = ToolDef("phone_wait", Prompts.tool("phone_wait"), mapOf(
         "condition" to str("appear, disappear, activity, or stable.", listOf("appear", "disappear", "activity", "stable")),
         "value" to str("Text for appear/disappear; activity class name for activity."),
-        "timeoutMs" to int("Maximum wait in milliseconds, 0-30000 (default 10000).", 0, 30000),
+        "timeoutMs" to int("Maximum wait in milliseconds, 0-30000 (default 5000).", 0, 30000),
     ), listOf("condition"))
 
     override suspend fun execute(a: Args, ctx: ToolContext): ToolExecution {
         val condition = a.str("condition")!!
         val value = a.str("value", max = 200)
         if (condition != "stable" && value == null) throw ArgError("value", "required")
-        val timeout = (a.int("timeoutMs", 0, 30000) ?: 10000).toLong()
+        val timeout = (a.int("timeoutMs", 0, 30000) ?: 5000).toLong()
         val met = ctx.screen.waitFor(condition, value, timeout)
         return ToolExecution(buildJsonObject { put("ok", met); put("met", met); put("condition", condition); if (!met) put("error", "timeout") })
     }

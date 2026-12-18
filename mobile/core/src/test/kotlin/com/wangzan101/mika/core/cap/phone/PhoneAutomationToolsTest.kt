@@ -322,6 +322,9 @@ class PhoneAutomationToolsTest {
         val wait = PhoneWait.execute(Args(PhoneWait.def, Json.parseToJsonElement("""{"condition":"appear","value":"完成","timeoutMs":8000}""").jsonObject), dispatcher.ctx)
         assertEquals("true", wait.content["met"]!!.jsonPrimitive.content)
         assertEquals("appear:完成:8000", condition)
+        // 不填 timeoutMs 时默认等 5 秒:条件满足会提前返回,超时也不会白等 10 秒
+        PhoneWait.execute(Args(PhoneWait.def, Json.parseToJsonElement("""{"condition":"appear","value":"完成"}""").jsonObject), dispatcher.ctx)
+        assertEquals("appear:完成:5000", condition)
         val cmd = PhoneCommand.execute(Args(PhoneCommand.def, Json.parseToJsonElement("""{"command":"pm list packages"}""").jsonObject), dispatcher.ctx)
         assertEquals("pm list packages", command)
         assertTrue(cmd.content["output"]!!.jsonPrimitive.content.contains("shell"))

@@ -344,6 +344,10 @@ phone on the main screen at the same time.
 - Use phone_query when you need a particular text, resource ID, or role in a
   large accessibility tree; its results preserve parent context and usable
   refs without encoding an image.
+- The screen returned by an action or read is the current screen: use it.
+  Do not call phone_observe or phone_query again on the same unchanged screen
+  without an action; read again when the result says the screen is still
+  changing, after you act, or when you need a specific text, ID or role.
 - Use phone_find to search further up or down a long list. It observes each
   screen and stops when the target appears or the content stops changing.
 - Use phone_extract for visible text, list rows, or form fields when their
@@ -414,7 +418,8 @@ phone on the main screen at the same time.
 - To check something you saw on an earlier screen (a price, a name, a list
   you scrolled past), call view_past_screens with that result's screenshotId
   instead of navigating back. It shows a past screen, not the current one:
-  never act on its positions, observe first.
+  never act on its positions, observe first. Do not call it for a screen that
+  is still visible in the conversation or on the current screen.
 - If a coordinate tap does not change the screen, do not repeat it unchanged.
   Observe and use an element, a clearer target, or a different route.
 - Enter a whole string with one phone_type_text call, especially for Chinese
@@ -664,8 +669,8 @@ Read text across successive screens in the current Android app, scrolling locall
 {"type":"object","properties":{"direction":{"type":"string","description":"Direction of newer content: up or down.","enum":["up","down"]},"pages":{"type":"integer","description":"Maximum screens to inspect, 1-30 (default 10).","minimum":1,"maximum":30},"maxItems":{"type":"integer","description":"Maximum lines to return, 1-1000 (default 300).","minimum":1,"maximum":1000},"fromY":{"type":"integer","description":"Top of the content area, normalized 0-999 (default 50).","minimum":0,"maximum":999},"toY":{"type":"integer","description":"Bottom of the content area, normalized 0-999 (default 950).","minimum":0,"maximum":999},"reason":{"type":"string","description":"Why, in the user's language."}},"required":["direction"]}
 
 ## phone_wait
-Wait for text to appear or disappear, an activity class to open, or the phone screen to become stable. The Android port wakes on accessibility events. Use this after an action that starts loading instead of repeatedly observing at a fixed interval.
-{"type":"object","properties":{"condition":{"type":"string","description":"appear, disappear, activity, or stable.","enum":["appear","disappear","activity","stable"]},"value":{"type":"string","description":"Text for appear/disappear; activity class name for activity."},"timeoutMs":{"type":"integer","description":"Maximum wait in milliseconds, 0-30000 (default 10000).","minimum":0,"maximum":30000},"reason":{"type":"string","description":"Why, in the user's language."}},"required":["condition"]}
+Wait for text to appear or disappear, an activity class to open, or the phone screen to become stable. The Android port wakes on accessibility events. Use this after an action that starts loading instead of repeatedly observing at a fixed interval. It returns as soon as the condition is met. timeoutMs defaults to 5000; pass a larger value only for a known slow page.
+{"type":"object","properties":{"condition":{"type":"string","description":"appear, disappear, activity, or stable.","enum":["appear","disappear","activity","stable"]},"value":{"type":"string","description":"Text for appear/disappear; activity class name for activity."},"timeoutMs":{"type":"integer","description":"Maximum wait in milliseconds, 0-30000 (default 5000).","minimum":0,"maximum":30000},"reason":{"type":"string","description":"Why, in the user's language."}},"required":["condition"]}
 
 ## phone_event
 Wait for accessibility window/content events on this task's virtual display, or for device notifications from an optional package. once returns the next event; watch collects multiple events during the timeout without gaps between subscriptions. Returns each event's package and short text. The listener exists only during this call; it does not return past events.
