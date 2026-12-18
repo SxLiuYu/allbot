@@ -135,4 +135,7 @@
     <string name="phone_usb_again_body">用数据线连上电脑，在电脑上运行这条命令（在手机上能跑 adb 命令的其他方式也行）。每次手机重启后都要再运行一次。</string>
     <string name="phone_success_note_usb">请保持 USB 调试开启;助手是用 USB 命令启动的,手机重启后不会自己回来:打开 言出,再运行一次命令</string>
     <string name="phone_usage_note_usb">言出 的内置助手是用 USB 启动命令启动的,拔掉数据线也会继续运行。「USB 调试」(在开发者选项里)要一直开着,关掉后手机操作会停下。手机重启后助手不会自己回来:打开 言出,再运行一次启动命令(在「设置手机操作」里可以复制)。如果这台手机有能用的「无线调试」,配对一次之后,重启后 言出 就能自己重新连上。</string>
+    <string name="phone_one_click">一键配置</string>
+    <string name="phone_one_click_note">能自动打开的系统开关会直接打开；需要你在系统页面确认的，会直接带你去对应页面。</string>
+    <string name="phone_one_click_pair">请在系统页面确认「无线调试」已打开，再点「使用配对码配对设备」；言出会自动读取配对码。</string>
 </resources>

@@ -135,4 +135,7 @@
     <string name="phone_usb_again_body">スマホを USB ケーブルでパソコンにつないで、パソコンでこのコマンドを実行します(この adb コマンドをスマホに対して実行できる方法なら、ほかの方法でもかまいません)。スマホを再起動するたびに必要です。</string>
     <string name="phone_success_note_usb">USB デバッグはオンのままにしてください。ヘルパーは USB コマンドで起動したため、スマホの再起動後は自動で復帰しません。Mika を開いて、もう一度コマンドを実行してください。</string>
     <string name="phone_usage_note_usb">Mika 内蔵のヘルパーは USB の開始コマンドで起動したもので、ケーブルを抜いても動き続けます。「USB デバッグ」(開発者向けオプション内)はオンのままにしてください。オフにすると、スマホの操作が止まります。スマホの再起動後、ヘルパーは自動では復帰しません。Mika を開いて、もう一度コマンドを実行してください(「スマホの操作を設定」でコピーできます)。このスマホで「ワイヤレス デバッグ」が使えるなら、一度ペア設定すると、再起動後も Mika が自動で再接続できます。</string>
+    <string name="phone_one_click">One-tap setup</string>
+    <string name="phone_one_click_note">System switches that can be turned on automatically will be turned on; switches that need your confirmation will open the matching settings page directly.</string>
+    <string name="phone_one_click_pair">Confirm Wireless debugging is on in the system page, then tap "Pair device with pairing code"; Mika will read the code automatically.</string>
 </resources>

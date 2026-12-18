@@ -52,7 +52,16 @@ class PhoneSetupScreenTest {
             onDiagnostics = if (diagnostics) ({ calls += "diagnostics" }) else null,
             scanning = scanning,
             onConnectPort = { calls += "port $it" },
+            onOneClick = { calls += "oneClick" },
         )
+    }
+
+    /** 引导页底部有「一键配置」，点它会触发一键配置回调。 */
+    @Test
+    fun oneClickButtonInvokesCallback() {
+        show(SetupInputs(true, true, BuiltinShellStatus.NotPaired))
+        compose.onNodeWithTag("setup-one-click").assertIsDisplayed().performClick()
+        assertEquals(listOf("oneClick"), calls)
     }
 
     /** 连不上:「稍后再说」还在,能照着「无线调试」页面填端口;填错当场提示,不去连。 */

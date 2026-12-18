@@ -135,4 +135,7 @@
     <string name="phone_usb_again_body">Conecta el teléfono a un ordenador con un cable USB y ejecuta este comando en el ordenador (cualquier otra forma de ejecutar este comando adb para el teléfono también vale). Hace falta de nuevo después de cada reinicio del teléfono.</string>
     <string name="phone_success_note_usb">Deja activada la Depuración por USB. El asistente se inició con el comando USB y no vuelve tras reiniciar el teléfono: abre Mika y vuelve a ejecutar el comando.</string>
     <string name="phone_usage_note_usb">El asistente integrado de Mika se inició con el comando de inicio por USB y sigue funcionando después de desenchufar el cable. Deja activada la “Depuración por USB” (en Opciones de desarrollador); si la desactivas, el control del teléfono se detiene. Tras reiniciar el teléfono, el asistente no vuelve solo: abre Mika y vuelve a ejecutar el comando (puedes copiarlo en “Configurar el control del teléfono”). Si este teléfono tiene una “Depuración inalámbrica” que funciona, vincular una vez permite que Mika se reconecte sola tras los reinicios.</string>
+    <string name="phone_one_click">One-tap setup</string>
+    <string name="phone_one_click_note">System switches that can be turned on automatically will be turned on; switches that need your confirmation will open the matching settings page directly.</string>
+    <string name="phone_one_click_pair">Confirm Wireless debugging is on in the system page, then tap "Pair device with pairing code"; Mika will read the code automatically.</string>
 </resources>

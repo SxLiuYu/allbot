@@ -8,6 +8,7 @@ import com.wangzan101.mika.about.DiagnosticsCollector
 import com.wangzan101.mika.about.setupInputs
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.pm.PackageManager
 import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -43,6 +44,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -70,6 +72,8 @@ import com.wangzan101.mika.core.shell.SetupView
 import com.wangzan101.mika.core.shell.StepMark
 import com.wangzan101.mika.settings.SystemStatus
 import com.wangzan101.mika.cap.phone.PhoneServices
+import com.wangzan101.mika.cap.phone.setup.DeveloperSettings
+import com.wangzan101.mika.core.shell.PermissionCommands
 import com.wangzan101.mika.ui.components.PageBackground
 import com.wangzan101.mika.ui.components.GroupCard
 import com.wangzan101.mika.ui.components.TopBar
@@ -89,8 +93,10 @@ import com.wangzan101.mika.ui.components.ProgressDots
 import com.wangzan101.mika.ui.theme.MikaType
 import com.wangzan101.mika.ui.theme.MikaShapes
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** 用户确认做好的几步,转屏、进后台后还在。 */
 private val StepSetSaver = Saver<Set<SetupStep>, String>(
@@ -174,19 +180,64 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
         Toast.makeText(context, PhoneSetupCopy.USB_COPIED, Toast.LENGTH_SHORT).show()
     }
     val close = { pairing.cancelRepair(); onClose() }
+    val uiScope = rememberCoroutineScope()
+    var oneClickBusy by remember { mutableStateOf(false) }
+    val stepAction: (SetupStep) -> Unit = { step ->
+        when (step) {
+            SetupStep.DeveloperOptions -> onFix(Fix.OpenAboutPhone)
+            SetupStep.UsbDebugging -> onFix(Fix.OpenUsbDebugging)
+            SetupStep.Accessibility -> onFix(Fix.OpenAccessibility)
+            SetupStep.WirelessDebugging -> onFix(Fix.OpenDeveloperOptions)
+            SetupStep.PairingCode -> { pairing.begin(); onFix(Fix.OpenWirelessDebugging) }
+            SetupStep.Connect -> Unit
+        }
+    }
+    val runOneClick: () -> Unit = oneClick@{
+        if (oneClickBusy) return@oneClick
+        val canAuto = context.checkSelfPermission(PermissionCommands.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
+        if (!canAuto) {
+            // 首次没有修改系统设置的授权：直接带用户去还缺的那一步，配对/重试顺手一起启动
+            val step = view.current
+            if (step == SetupStep.PairingCode) pairing.begin()
+            if (step == SetupStep.Connect) {
+                pairing.scope.launch {
+                    phone.sharedShell.reconnect()
+                    phone.shellControl.retry()
+                }
+            } else if (step != null) stepAction(step)
+            return@oneClick
+        }
+        oneClickBusy = true
+        uiScope.launch {
+            try {
+                val cr = context.contentResolver
+                withContext(Dispatchers.IO) {
+                    if (!DeveloperSettings.developerOptions(cr)) DeveloperSettings.turnOnDeveloperOptions(cr)
+                    if (!DeveloperSettings.usbDebugging(cr)) DeveloperSettings.turnOnUsbDebugging(cr)
+                    phone.recovery.ensureAccessibilityDirect()
+                    if (!DeveloperSettings.wirelessDebugging(cr)) DeveloperSettings.turnOnWirelessDebugging(cr)
+                }
+                // 等系统把刚写的开关/无障碍绑定反映出来，再决定是重连还是去配对
+                delay(800)
+                if (phone.shellControl.status.value != BuiltinShellStatus.Running) {
+                    if (phone.shellControl.paired) {
+                        phone.sharedShell.reconnect()
+                        phone.shellControl.retry()
+                    } else {
+                        pairing.begin()
+                        Toast.makeText(context, PhoneSetupCopy.ONE_CLICK_PAIR, Toast.LENGTH_LONG).show()
+                        onFix(Fix.OpenWirelessDebugging)
+                    }
+                }
+            } finally {
+                oneClickBusy = false
+            }
+        }
+    }
     BackHandler(onBack = close)
     PhoneSetupContent(
         view = view,
-        onStepAction = { step ->
-            when (step) {
-                SetupStep.DeveloperOptions -> onFix(Fix.OpenAboutPhone)
-                SetupStep.UsbDebugging -> onFix(Fix.OpenUsbDebugging)
-                SetupStep.Accessibility -> onFix(Fix.OpenAccessibility)
-                SetupStep.WirelessDebugging -> onFix(Fix.OpenDeveloperOptions)
-                SetupStep.PairingCode -> { pairing.begin(); onFix(Fix.OpenWirelessDebugging) }
-                SetupStep.Connect -> Unit
-            }
-        },
+        onStepAction = stepAction,
         onFailureFix = { fix ->
             when (fix) {
                 BuiltinShellFix.Retry -> onFix(Fix.RetryPhoneHelper)
@@ -218,6 +269,8 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
         usbCommand = usbCommand,
         onAskUsb = { usbAsked = true },
         onCopyUsbCommand = copyUsbCommand,
+        onOneClick = runOneClick,
+        oneClickBusy = oneClickBusy,
     )
     // 卡在哪一步都能把诊断信息发给作者:用的是引导页此刻的输入,用户确认过的步骤也在里面
     if (diagnosticsOpen) {
@@ -259,6 +312,9 @@ fun PhoneSetupContent(
     usbCommand: String? = null,
     onAskUsb: () -> Unit = {},
     onCopyUsbCommand: () -> Unit = {},
+    /** 底部「一键配置」：能自动打开的系统开关直接打开，不能的带到对应设置页。 */
+    onOneClick: (() -> Unit)? = null,
+    oneClickBusy: Boolean = false,
 ) {
     val canRevisit = view.phase == SetupPhase.Guide || view.phase == SetupPhase.Failed
     fun revisitable(step: SetupStep) = canRevisit && step != view.current && step in PhoneSetupFlow.REVISITABLE &&
@@ -322,6 +378,16 @@ fun PhoneSetupContent(
                     )
                 }
                 if (onboarding) ProgressDots(Onboarding.DOTS, Onboarding.dot(OnboardingStep.Phone), Modifier.padding(bottom = 8.dp))
+                if (onOneClick != null && (view.phase == SetupPhase.Guide || view.phase == SetupPhase.Failed)) {
+                    MikaButton(
+                        PhoneSetupCopy.ONE_CLICK, onOneClick, Modifier.fillMaxWidth().testTag("setup-one-click"),
+                        enabled = !oneClickBusy,
+                    )
+                    Text(
+                        PhoneSetupCopy.ONE_CLICK_NOTE, Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 6.dp),
+                        fontSize = 12.5.sp, lineHeight = 17.sp, color = c.ink3, textAlign = TextAlign.Center,
+                    )
+                }
                 when (view.phase) {
                     SetupPhase.Success -> MikaButton(
                         if (onboarding) PhoneSetupCopy.START_USING else PhoneSetupCopy.SUCCESS_DONE, onClose,

@@ -135,4 +135,7 @@
     <string name="phone_usb_again_body">Colokkan ponsel ke komputer dengan kabel USB dan jalankan perintah ini di komputer (cara lain menjalankan perintah adb ini untuk ponsel juga bisa). Diperlukan lagi setiap kali ponsel dimulai ulang.</string>
     <string name="phone_success_note_usb">Biarkan Proses debug USB tetap aktif. Pembantu dimulai dengan perintah USB dan tidak kembali setelah ponsel dimulai ulang: buka Mika dan jalankan lagi perintahnya.</string>
     <string name="phone_usage_note_usb">Pembantu bawaan Mika dimulai dengan perintah mulai USB dan terus berjalan setelah kabel dicabut. Biarkan “Proses debug USB” (di Opsi developer) tetap aktif; menonaktifkannya menghentikan kontrol ponsel. Setelah ponsel dimulai ulang, pembantu tidak kembali sendiri: buka Mika dan jalankan lagi perintahnya (bisa disalin di “Siapkan kontrol ponsel”). Jika ponsel ini punya “Proses debug nirkabel” yang berfungsi, memasangkan sekali membuat Mika tersambung sendiri setelah dimulai ulang.</string>
+    <string name="phone_one_click">One-tap setup</string>
+    <string name="phone_one_click_note">System switches that can be turned on automatically will be turned on; switches that need your confirmation will open the matching settings page directly.</string>
+    <string name="phone_one_click_pair">Confirm Wireless debugging is on in the system page, then tap "Pair device with pairing code"; Mika will read the code automatically.</string>
 </resources>

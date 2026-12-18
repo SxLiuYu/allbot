@@ -20,6 +20,9 @@ object PhoneSetupCopy {
     val INTRO: String get() = tr(R.string.phone_intro)
     val DIAGNOSTICS: String get() = tr(R.string.diagnostics_copy)
     val LATER: String get() = tr(R.string.phone_later)
+    val ONE_CLICK: String get() = tr(R.string.phone_one_click)
+    val ONE_CLICK_NOTE: String get() = tr(R.string.phone_one_click_note)
+    val ONE_CLICK_PAIR: String get() = tr(R.string.phone_one_click_pair)
     /** 引导页顶栏上的短标题。 */
     val BAR_TITLE: String get() = tr(R.string.phone_bar_title)
     val SKIP_NOTE: String get() = tr(R.string.phone_skip_note)

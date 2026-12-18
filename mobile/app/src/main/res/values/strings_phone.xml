@@ -135,4 +135,7 @@
     <string name="phone_usb_again_body">Plug the phone into a computer with a USB cable and run this command on the computer (any other way to run this adb command for the phone works too). It’s needed again after every phone restart.</string>
     <string name="phone_success_note_usb">Keep USB debugging on. The helper was started with the USB command and doesn’t come back after a phone restart: open Mika and run the command again.</string>
     <string name="phone_usage_note_usb">Mika’s built-in helper was started with the USB start command and keeps running after you unplug the cable. Keep “USB debugging” (in Developer options) on; turning it off stops phone control. After a phone restart the helper doesn’t come back by itself: open Mika and run the command again (you can copy it in “Set up phone control”). If this phone has a working “Wireless debugging”, pairing once lets Mika reconnect by itself after restarts.</string>
+    <string name="phone_one_click">One-tap setup</string>
+    <string name="phone_one_click_note">System switches that can be turned on automatically will be turned on; switches that need your confirmation will open the matching settings page directly.</string>
+    <string name="phone_one_click_pair">Confirm Wireless debugging is on in the system page, then tap "Pair device with pairing code"; Mika will read the code automatically.</string>
 </resources>

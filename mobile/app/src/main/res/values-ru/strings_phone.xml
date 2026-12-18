@@ -135,4 +135,7 @@
     <string name="phone_usb_again_body">Подключите телефон к компьютеру кабелем USB и выполните эту команду на компьютере (подойдёт и любой другой способ выполнить эту команду adb для телефона). Она нужна после каждой перезагрузки телефона.</string>
     <string name="phone_success_note_usb">Не выключайте отладку по USB. Помощник был запущен командой по USB и после перезагрузки телефона не возвращается: откройте Mika и снова выполните команду.</string>
     <string name="phone_usage_note_usb">Встроенный помощник Mika был запущен командой запуска по USB и продолжает работать после отключения кабеля. Не выключайте «Отладку по USB» (в разделе «Для разработчиков»): если её выключить, управление телефоном остановится. После перезагрузки телефона помощник сам не возвращается: откройте Mika и снова выполните команду (её можно скопировать в разделе «Настройка управления телефоном»). Если на этом телефоне работает «Отладка по Wi-Fi», после однократного сопряжения Mika сможет подключаться сама и после перезагрузок.</string>
+    <string name="phone_one_click">One-tap setup</string>
+    <string name="phone_one_click_note">System switches that can be turned on automatically will be turned on; switches that need your confirmation will open the matching settings page directly.</string>
+    <string name="phone_one_click_pair">Confirm Wireless debugging is on in the system page, then tap "Pair device with pairing code"; Mika will read the code automatically.</string>
 </resources>

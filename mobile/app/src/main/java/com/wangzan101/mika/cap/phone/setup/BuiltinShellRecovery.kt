@@ -78,6 +78,13 @@ class BuiltinShellRecovery(
     private fun canWriteSecure() =
         app.checkSelfPermission(PermissionCommands.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
 
+    /** 一键配置:有修改系统设置的授权时直接打开/重新绑定无障碍服务；已经在运行则不动它。 */
+    suspend fun ensureAccessibilityDirect(): PermissionResult {
+        if (!canWriteSecure()) return PermissionResult.Failed("no WRITE_SECURE_SETTINGS")
+        if (accessibility.value.connected) return PermissionResult.Done
+        return restartDirectly(AccessibilityRepair.GAP_MS)
+    }
+
     /** 和 [RecoveryPermissions.restartAccessibility] 同样的步骤,只是由 App 自己写系统设置:没有就加上,有却没绑定就去掉再加回。 */
     private suspend fun restartDirectly(gapMs: Long): PermissionResult = withContext(Dispatchers.IO) {
         val cr = app.contentResolver
