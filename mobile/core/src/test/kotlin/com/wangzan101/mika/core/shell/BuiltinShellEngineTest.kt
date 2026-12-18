@@ -271,6 +271,23 @@ class BuiltinShellEngineTest {
         assertEquals(BuiltinShellStatus.Failed(BuiltinShellFailure.AuthorizationRevoked, BuiltinShellFix.RePair), e.status.value)
     }
 
+    /** 换 Wi-Fi 时端口或 adbd 还没就绪,重试次数用完也得在下一次连上 Wi-Fi 时再试,不能从此停住等用户操作。 */
+    @Test
+    fun newWifiRetriesAfterConnectionRetriesRanOut() = runTest {
+        platform.pairedFlag = true
+        platform.launchResults += List(3) { AdbConnectionException.Reason.CONNECT_FAILED }
+        val e = engine()
+        e.start()
+        advanceUntilIdle()
+        assertEquals(3, launches())
+        assertEquals(BuiltinShellStatus.Failed(BuiltinShellFailure.ConnectFailed), e.status.value)
+
+        e.wifiAvailable()
+        advanceUntilIdle()
+        assertEquals(4, launches())
+        assertEquals(BuiltinShellStatus.Running, e.status.value)
+    }
+
     @Test
     fun wirelessDebuggingOffWaitsForTheSwitch() = runTest {
         platform.pairedFlag = true

@@ -15,6 +15,9 @@ object AdbServiceTypes {
     const val PAIRING = "_adb-tls-pairing._tcp"
     /** 无线调试开着时公布;端口每次开关无线调试都会变。 */
     const val CONNECT = "_adb-tls-connect._tcp"
+
+    /** 系统 NsdManager 要 DNS-SD 完整服务名,结尾的点不能省;留着这个函数别让调用方再漏。 */
+    fun dnsSd(type: String): String = if (type.endsWith(".")) type else "$type."
 }
 
 /** 在本机网络上找 adbd 公布的服务端口;找不到(超时)返回 null。 */

@@ -217,17 +217,18 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
                     phone.recovery.ensureAccessibilityDirect()
                     if (!DeveloperSettings.wirelessDebugging(cr)) DeveloperSettings.turnOnWirelessDebugging(cr)
                 }
-                // 等系统把刚写的开关/无障碍绑定反映出来，再决定是重连还是去配对
+                // 等系统把刚写的开关/无障碍绑定反映出来，再决定是配对还是重连
                 delay(800)
-                if (phone.shellControl.status.value != BuiltinShellStatus.Running) {
-                    if (phone.shellControl.paired) {
-                        phone.sharedShell.reconnect()
-                        phone.shellControl.retry()
-                    } else {
-                        pairing.begin()
-                        Toast.makeText(context, PhoneSetupCopy.ONE_CLICK_PAIR, Toast.LENGTH_LONG).show()
-                        onFix(Fix.OpenWirelessDebugging)
-                    }
+                val control = phone.shellControl
+                // 电脑经 USB 起助手时也能拿到修改系统设置的授权,但重启后不会自己回来:一键配置顺手带去做一次配对
+                if (!control.paired) {
+                    pairing.startRepair()
+                    pairing.begin()
+                    Toast.makeText(context, PhoneSetupCopy.ONE_CLICK_PAIR, Toast.LENGTH_LONG).show()
+                    onFix(Fix.OpenWirelessDebugging)
+                } else if (control.status.value != BuiltinShellStatus.Running) {
+                    phone.sharedShell.reconnect()
+                    control.retry()
                 }
             } finally {
                 oneClickBusy = false
@@ -378,7 +379,8 @@ fun PhoneSetupContent(
                     )
                 }
                 if (onboarding) ProgressDots(Onboarding.DOTS, Onboarding.dot(OnboardingStep.Phone), Modifier.padding(bottom = 8.dp))
-                if (onOneClick != null && (view.phase == SetupPhase.Guide || view.phase == SetupPhase.Failed)) {
+                val usbCanPair = view.phase == SetupPhase.Success && view.restart == HelperRestart.UsbCommand
+                if (onOneClick != null && (view.phase == SetupPhase.Guide || view.phase == SetupPhase.Failed || usbCanPair)) {
                     MikaButton(
                         PhoneSetupCopy.ONE_CLICK, onOneClick, Modifier.fillMaxWidth().testTag("setup-one-click"),
                         enabled = !oneClickBusy,

@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import com.wangzan101.mika.core.adb.AdbServiceFinder
+import com.wangzan101.mika.core.adb.AdbServiceTypes
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withTimeoutOrNull
 import java.net.InetAddress
@@ -27,7 +28,7 @@ class NsdAdbServiceFinder(context: Context) : AdbServiceFinder {
             override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) { services.close() }
             override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {}
         }
-        nsd.discoverServices(serviceType, NsdManager.PROTOCOL_DNS_SD, listener)
+        nsd.discoverServices(AdbServiceTypes.dnsSd(serviceType), NsdManager.PROTOCOL_DNS_SD, listener)
         val ports = LinkedHashSet<Int>()
         try {
             withTimeoutOrNull(timeoutMs) {

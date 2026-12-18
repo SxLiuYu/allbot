@@ -177,13 +177,17 @@ class BuiltinShellEngine(
 
     /**
      * 连上了 Wi-Fi:之前卡在「没有 Wi-Fi」就马上再试(不用能上网);能替用户打开无线调试时,
-     * 卡在无线调试关着(包括上一个网络不允许)也马上再试。换了网络,上一个网络上的拒绝不再算数。
+     * 卡在无线调试关着(包括上一个网络不允许)也马上再试。换了网络,上一个网络上的拒绝不再算数;
+     * 端口或 adbd 还没起来导致重试用完的也再试一次,不用等用户动手。
      */
     fun wifiAvailable() {
         autoOn?.reset()
+        if (helper.value != null || !platform.paired()) return
         val s = _status.value
+        val waitingWifi = s == BuiltinShellStatus.Failed(BuiltinShellFailure.NoWifi)
         val off = s == BuiltinShellStatus.WirelessDebuggingOff || s == BuiltinShellStatus.Failed(BuiltinShellFailure.WifiNotAllowed)
-        if (s != BuiltinShellStatus.Failed(BuiltinShellFailure.NoWifi) && !(autoOn != null && off)) return
+        val retryable = s is BuiltinShellStatus.Failed && BuiltinShellFailures.retryable(s.reason)
+        if (!waitingWifi && !retryable && !(autoOn != null && off)) return
         synchronized(this) { failures = 0 }
         schedule(0)
     }
