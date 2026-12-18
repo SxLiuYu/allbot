@@ -16,6 +16,8 @@
 
 ## 本仓库对上游做的改动
 
+修改过的文件按 Apache-2.0 第 4(b) 条在这里集中声明已修改；上游原有的版权与许可证声明保持不变。
+
 ### 1. 品牌：Mika → 言出 / Yanchu
 
 - `applicationId` 为 `com.suoshou.yide`；`namespace` 与 Kotlin 包名仍是 `com.wangzan101.mika`（2669 处引用不改包名）。
@@ -48,6 +50,18 @@
 ### 4. 剪裁：只留手机端
 
 `TaskRun.kt` 顶层 `PHONE_ONLY=true`，web 和 sandbox 一律传 null；设置页隐藏「网站登录 / 沙箱 / 电脑连接」；侧栏删除浏览器入口。
+
+### 5. 电脑 alldot 与 WorkBuddy 接入（0.1.7）
+
+- 电脑 alldot 入口（新增）：`AlldotScreen.kt`、`AlldotSettings.kt`、`AlldotSettingsScreen.kt`、`AlldotTaskEngine.kt`。设置里填桥地址与令牌后，首页可进 alldot 页，或打开「任务交给电脑执行」。
+- WorkBuddy 国内版本机模型（新增）：`WorkBuddyLocal.kt`、`WorkBuddyAuthImport.kt`、`WorkBuddyScreen.kt`，以及 `app/src/main/jniLibs/{arm64-v8a,x86_64}/libwb2api.so`（内置 workbuddy2api-panel，MIT，署名与许可证全文见 `licenses/THIRD_PARTY_NOTICES.md`）。
+- 手机数据 MCP 工具（新增）：`core/.../mcp/McpPhoneDataTools.kt`、`core/.../phone/PhoneData.kt`、`app/.../phone/AndroidPhoneData.kt`，只读屏幕、应用、通知。
+
+### 6. 0.1.7 之后的改动
+
+- 手机操作引导加「一键配置」：有 `WRITE_SECURE_SETTINGS` 授权时直接打开开发者选项、USB 调试、无线调试并修复无障碍，没有授权时带到对应系统页面（`PhoneSetupScreen.kt`、`BuiltinShellRecovery.kt`、`DeveloperSettings.kt`）。
+- 询问模式把删除纳入用户确认（含移至回收站）：`Risk.delete`、`ApprovalPolicy`、`ConfirmationGate`、`RequestConfirmation` 与提示词；自主模式同样不问，远程或无人值守直接拒绝。
+- 手机能力提示补充：即时信息用手机浏览器查；系统权限弹窗只选任务需要的权限，读不出或点不动交给用户。
 
 ## 没带进来的东西
 
