@@ -559,7 +559,7 @@ class ProviderStore(
      * 记作看图、轻量,服务商和模型是主模型那条配置的。这是 App 里建可调用模型的唯一入口。
      * [session] 是这次调用属于的对话(同一段对话里建的模型都给同一个);服务商声明了会话头的,每个请求都带上它。
      */
-    fun modelFor(role: ModelRole, session: ModelSession = ModelSession.fresh()): ChatModel? = configFor(role)?.let { cfg ->
+    fun modelFor(role: ModelRole, session: ModelSession = ModelSession.fresh(), noThinking: Boolean = false): ChatModel? = configFor(role)?.let { cfg ->
         val p = provider(cfg.providerId)
         val source = UsageSource(cfg.providerId, p?.name ?: cfg.name, cfg.model, UsagePurpose.of(role))
         val listed = listedOf(cfg)
@@ -568,8 +568,11 @@ class ProviderStore(
             contextTokens = settings.windowTokens ?: cfg.capabilities.contextTokens,
             compactionTriggerTokens = settings.triggerTokens,
         ))
+        // 手机任务默认不思考:模型声明会思考、用户没设过档位时发 reasoning_effort=none;
+        // 只对 OpenAI 兼容接口发(WorkBuddy 本机反代实测认这个值),其它协议不猜
+        val effort = _roles.value.reasoningEffort(role) ?: if (noThinking && cfg.capabilities.reasoning && cfg.kind == ProviderConfig.Kind.OpenAiCompat) NO_THINKING else null
         modelFactory(configured, apiKey(cfg.id), listed?.endpoint, ClientSetup(
-            headers(p?.sessionHeader, session), reasoningEffort = _roles.value.reasoningEffort(role),
+            headers(p?.sessionHeader, session), reasoningEffort = effort,
             thinkingTypes = listed?.thinkingTypes,
         )).metered(source, usage)
     }
@@ -580,14 +583,15 @@ class ProviderStore(
      * [FallbackModel],本地服务出错或超时就改问主模型,这个实例余下的调用也一直用主模型。
      * 会调用工具的轻量模型不受影响。主模型没配或和轻量是同一条配置时不套壳。
      */
-    fun lightModelFor(session: ModelSession = ModelSession.fresh(), localLight: Boolean = false): ChatModel? {
-        val light = modelFor(ModelRole.Light, session) ?: return null
+    fun lightModelFor(session: ModelSession = ModelSession.fresh(), localLight: Boolean = false, noThinking: Boolean = false): ChatModel? {
+        val light = modelFor(ModelRole.Light, session, noThinking) ?: return null
         val cfg = configFor(ModelRole.Light)!!
         val mainId = _roles.value.resolve(ModelRole.Main) ?: return light
-        if (cfg.id == mainId) return light
+        // 轻量和主模型是同一条配置:分工没有意义,交回 null 让调用方直接用主模型,不再同一模型连问两遍
+        if (cfg.id == mainId) return null
         if (light.capabilities.toolCalls) return light
         if (!localLight) return null
-        val main = modelFor(ModelRole.Main, session) ?: return null
+        val main = modelFor(ModelRole.Main, session, noThinking) ?: return null
         return FallbackModel(light, main)
     }
 
@@ -1147,6 +1151,9 @@ class ProviderStore(
         private const val USE_MODEL = "model"
         private const val USE_MAIN = "main"
         private const val USE_NONE = "none"
+
+        /** 手机任务默认不思考时发的思考强度(OpenAI 兼容接口);用户自己设过档位就用用户的。 */
+        private const val NO_THINKING = "none"
 
         // 连服务商的客户端都经 NetProxy 建:走设置 › 网络代理,本机、局域网地址(本地模型)直连
         private val http by lazy { NetProxy.shared.client(OkHttpClient.Builder().readTimeout(120, TimeUnit.SECONDS)) }

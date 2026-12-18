@@ -165,7 +165,6 @@ class AndroidScreen(
     }
 
     private fun read() = ScreenReader.read(windows(), display.width, display.height)
-    private fun treeHash() = ScreenReader.hash(windows())
 
     /** 显式使用系统命令或事件工具时按需建屏;普通任务等到第一次打开 App 才建。 */
     suspend fun ensureDisplay() { display.get() }
@@ -181,8 +180,9 @@ class AndroidScreen(
         if (!hasDisplay) return@withContext ScreenSnapshot(snapshotId(), null, emptyList(), display.width, display.height, hasWindow = false)
         // 上一个动作过了一会儿才开到用户主屏上的:先挪回来再读(只在模型要读的这一屏上做,不在判效果的那一眼里做)
         val late = if (register) lateSpill() else null
+        // 读的时候界面在不在变:看这块屏有没有来无障碍事件(忽略的那几类不算),不再为此把整棵树再读一遍
+        val tick = a11y.eventTick(displayId)
         val r = read()
-        val after = treeHash()
         val snap = NodeSnapshot(snapshotId(), r.entries)
         if (register) ids.put(snap)
         ScreenSnapshot(
@@ -191,7 +191,7 @@ class AndroidScreen(
             elements = r.entries.map { it.element },
             width = display.width,
             height = display.height,
-            changedDuringRead = after != r.hash,
+            changedDuringRead = a11y.eventTick(displayId) != tick,
             protected = r.hasAppWindow && frameBlack() == true,
             hasWindow = r.anyAppWindow,
             unreadableApp = if (r.topPackage == null) foregroundTaskPackage() else null,
@@ -591,13 +591,13 @@ class AndroidScreen(
     private suspend fun typeUnseen(text: String, atPoint: Boolean = false): ActionResult {
         val ime = imeBox()
         val before = readVisibleText()?.let { UnseenField.outside(it, ime) }
-        val beforeTree = treeHash()
+        val beforeTick = a11y.eventTick(displayId)
         val beforeFrame = frameSignature()
         var pasted: Boolean? = null
         val changed = withEventClock { clock ->
             clock.mark()
             pasted = pasteUnseen(text, beforeFrame)
-            pasted == true && awaitChange(clock, beforeTree, beforeFrame)
+            pasted == true && awaitChange(clock, beforeTick, beforeFrame)
         }
         when (pasted) {
             null -> return ActionResult.Failed("paste_unavailable", HINT_PASTE_BLOCKED)
@@ -655,7 +655,7 @@ class AndroidScreen(
 
     /** 长按那一点,在弹出的菜单里点「全选」,再按删除。菜单没出来或没点到返回 null(交给下一种做法)。 */
     private suspend fun clearBySelectAllMenu(x: Int, y: Int, keyboardUp: Boolean): ActionResult? {
-        val beforeTree = treeHash()
+        val beforeTick = a11y.eventTick(displayId)
         val beforeFrame = frameSignature()
         if (!longPressAt(x, y)) return null
         delay(POPOVER_WAIT_MS)
@@ -664,20 +664,20 @@ class AndroidScreen(
         if (!shell.injectKey(displayId, KeyEvent.KEYCODE_DEL)) return null
         val changed = withEventClock { clock ->
             clock.mark()
-            awaitChange(clock, beforeTree, beforeFrame)
+            awaitChange(clock, beforeTick, beforeFrame)
         }
         return UnseenField.cleared(ok(changed = changed), keyboardUp, atPoint = true)
     }
 
     /** 移到行尾后按退格删到没有字:自绘框不认全选时最后一条路。超过上限就停,不把按键发成连击。 */
     private suspend fun clearByBackspace(keyboardUp: Boolean): ActionResult {
-        val beforeTree = treeHash()
+        val beforeTick = a11y.eventTick(displayId)
         val beforeFrame = frameSignature()
         val changed = withEventClock { clock ->
             clock.mark()
             var sent = shell.injectKey(displayId, KeyEvent.KEYCODE_MOVE_END)
             repeat(BACKSPACE_MAX) { if (shell.injectKey(displayId, KeyEvent.KEYCODE_DEL)) sent = true }
-            sent && awaitChange(clock, beforeTree, beforeFrame)
+            sent && awaitChange(clock, beforeTick, beforeFrame)
         }
         if (!changed) {
             return ActionResult.Failed(CLEAR_UNAVAILABLE, HINT_CLEAR_UNAVAILABLE)
@@ -945,7 +945,7 @@ class AndroidScreen(
         val expected = pinned ?: settingsPackage.takeIf { action != null }
         if (checkOtherTasks && expected != null && !reserve(expected)) return@withContext IN_USE_BY_OTHER
         val before = ScreenReader.topPackage(windows())
-        val beforeTree = treeHash()
+        val beforeTick = a11y.eventTick(displayId)
         // 事先知道由谁打开的(指定了 App、设置页、只有一个 App 接的链接):启动前先静上
         val early = expected ?: linkHandler(action, uri)
         early?.let { beforeOpen(it, null) }
@@ -961,7 +961,7 @@ class AndroidScreen(
         }
         fun landed(): Boolean {
             val top = ScreenReader.topPackage(windows())
-            return if (expected != null) top == expected else top != null && (top != before || treeHash() != beforeTree)
+            return if (expected != null) top == expected else top != null && (top != before || a11y.eventTick(displayId) != beforeTick)
         }
         val deadline = SystemClock.uptimeMillis() + LAUNCH_WAIT_MS
         while (!landed() && SystemClock.uptimeMillis() < deadline) delay(POLL_MS)
@@ -1194,12 +1194,13 @@ class AndroidScreen(
      */
     private suspend fun verified(relocatedTo: String? = null, action: suspend () -> Boolean): ActionResult {
         lateSpill()?.let { return ActionResult.Failed("opened_elsewhere", hintLateSpill(it.opened)) }
-        val beforeTree = treeHash()
+        // 动作前只记这块屏的事件数(不整棵读控件树:大页面一次要好几秒);界面有没有变按事件 + 画面判
+        val beforeTick = a11y.eventTick(displayId)
         val beforeFrame = frameSignature()
         val w = armSpillWatch()
         val changed = withEventClock { clock ->
             clock.mark()
-            if (action()) awaitChange(clock, beforeTree, beforeFrame) else null
+            if (action()) awaitChange(clock, beforeTick, beforeFrame) else null
         } ?: return ActionResult.Failed("action_failed")
         // 从挪回来的任务里又打开了一个的,一并算进来
         val profile = adoptFromAdopted(w)
@@ -1563,14 +1564,14 @@ class AndroidScreen(
         }
     }
 
-    /** 等界面稳定后比对指纹(规则见 [ChangeWait]);确认变了立即返回 true。 */
-    private suspend fun awaitChange(clock: EventClock, beforeTree: Long, beforeFrame: IntArray?): Boolean =
+    /** 等界面稳定后判断有没有变(规则见 [ChangeWait]);确认变了立即返回 true。控件树有没有变按事件数看,不再整棵读树。 */
+    private suspend fun awaitChange(clock: EventClock, beforeTick: Long, beforeFrame: IntArray?): Boolean =
         ChangeWait.awaitStableChange(
             now = SystemClock::uptimeMillis,
             sleep = { delay(it) },
             frame = ::frameSignature,
             quietForMs = clock::quietForMs,
-            treeChanged = { treeHash() != beforeTree },
+            treeChanged = { a11y.eventTick(displayId) != beforeTick },
             beforeFrame = beforeFrame,
         )
 
@@ -1918,7 +1919,7 @@ class AndroidScreen(
         }
     }
 
-    private companion object {
+    internal companion object {
         const val TAG = "MikaScreen"
         /** 动作开始后多久之内主屏冒出来的任务算这个动作开出来的。 */
         const val SPILL_WINDOW_MS = 6_000L
@@ -1948,7 +1949,7 @@ class AndroidScreen(
             "and the clipboard could not be used safely right now. Call hand_to_user so the user can type it."
         val IN_USE_BY_OTHER = ActionResult.Failed(APP_IN_USE_BY_OTHER_TASK)
 
-        const val QUIET_MS = 500L
+        const val QUIET_MS = 300L
 
         /** 停留里轻轻滚的那块可滚动内容至少占屏幕这么大。 */
         const val IDLE_MIN_AREA = 0.5
@@ -1958,12 +1959,12 @@ class AndroidScreen(
 
         /** 停留里轻轻滚一下的时长:够慢,当慢拖,停稳再抬手。 */
         const val IDLE_SCROLL_MS = 900L
-        const val CHECK_CAP_MS = 1_500L
-        const val SECOND_LOOK_QUIET_MS = 300L
-        const val SECOND_LOOK_CAP_MS = 800L
-        const val SETTLE_CAP_MS = 2_000L
-        const val READBACK_QUIET_MS = 200L
-        const val READBACK_CAP_MS = 800L
+        const val CHECK_CAP_MS = 1_000L
+        const val SECOND_LOOK_QUIET_MS = 200L
+        const val SECOND_LOOK_CAP_MS = 500L
+        const val SETTLE_CAP_MS = 1_200L
+        const val READBACK_QUIET_MS = 120L
+        const val READBACK_CAP_MS = 500L
         const val LAUNCH_WAIT_MS = 5_000L
         const val IN_USE_RETRY_MS = 3_000L
         const val IN_USE_POLL_MS = 500L

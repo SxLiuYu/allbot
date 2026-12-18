@@ -16,9 +16,9 @@ import com.wangzan101.mika.cap.phone.display.FrameMath
  * 时钟、等待、取帧都由调用方注入,便于在 JVM 上测。
  */
 internal object ChangeWait {
-    const val POLL_MS = 150L
-    const val QUIET_MS = 400L
-    const val CAP_MS = 2_500L
+    const val POLL_MS = 100L
+    const val QUIET_MS = 250L
+    const val CAP_MS = 1_600L
     private const val MIN_SLEEP_MS = 10L
 
     /**
@@ -43,10 +43,10 @@ internal object ChangeWait {
             val cur = frame()
             val quietFor = quietForMs()
             val quiet = quietFor >= QUIET_MS
-            if (quiet && treeChanged()) return true
             val stable = if (prev == null || cur == null) prev == null && cur == null else !FrameMath.differs(prev, cur)
             val frameChanged = FrameMath.differs(beforeFrame, cur)
-            if (quiet && stable && frameChanged) return true
+            // 画面变了且已经停稳:直接算变了,不再为了同一个结论整棵读一遍控件树
+            if (quiet && ((stable && frameChanged) || treeChanged())) return true
             if (now() >= deadline) return frameChanged || treeChanged()
             wait = if (quiet) POLL_MS else minOf(POLL_MS, QUIET_MS - quietFor).coerceAtLeast(MIN_SLEEP_MS)
             prev = cur

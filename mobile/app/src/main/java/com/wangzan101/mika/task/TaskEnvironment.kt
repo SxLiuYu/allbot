@@ -42,9 +42,12 @@ class TaskEnvironment {
     }
 
     companion object {
-        val defaultModelFactory: (Context, ModelSession) -> ChatModel? = { c, s -> ProviderStore.get(c).modelFor(ModelRole.Main, s) }
+        val defaultModelFactory: (Context, ModelSession) -> ChatModel? = { c, s ->
+            ProviderStore.get(c).modelFor(ModelRole.Main, s, noThinking = FeatureFlags.get(c).speedFlags().noThinking)
+        }
         val defaultLightModelFactory: (Context, ModelSession) -> ChatModel? = { c, s ->
-            ProviderStore.get(c).lightModelFor(s, FeatureFlags.get(c).speedFlags().localLight)
+            val flags = FeatureFlags.get(c).speedFlags()
+            ProviderStore.get(c).lightModelFor(s, flags.localLight, noThinking = flags.noThinking)
         }
         val defaultVisionModelFactory: (Context, ModelSession) -> ChatModel? = { c, s -> ProviderStore.get(c).modelFor(ModelRole.Vision, s) }
 

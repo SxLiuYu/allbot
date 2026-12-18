@@ -70,6 +70,9 @@ open class ScreenAccessibility : AccessibilityService() {
         if (event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED || event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             windowGeneration.incrementAndGet()
         }
+        // 屏上的界面事件数照记(没人订阅也记):读屏前后各看一次,就知道读的时候界面有没有在变
+        val displayId = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) event.displayId else displayOf(event)
+        if (event.eventType and AndroidScreen.IGNORED_EVENTS == 0) bumpTick(displayId)
         val access = (application as com.wangzan101.mika.MikaApp).appAccess.current()
         if (access.denial(event.packageName?.toString()) != null) return
         if (event.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
@@ -87,15 +90,17 @@ open class ScreenAccessibility : AccessibilityService() {
                 notifications.tryEmit(ScreenEvent("notification", pkg, text.take(2_000)))
             }
         }
-        // 没人订阅就不复制、不查屏号,事件很密
+        // 没人订阅就不复制事件对象
         if (events.subscriptionCount.value == 0) return
-        val displayId = displayOf(event)
         if (displayId == Display.INVALID_DISPLAY) return
         // API 33 以下系统会在回调返回后回收事件对象,订阅方异步读取前先复制一份
         events.tryEmit(DisplayEvent(displayId, AccessibilityEvent(event)))
     }
 
     override fun onInterrupt() = Unit
+
+    /** 这块屏上出现过的界面事件数(忽略的那几类不算);读屏前后各看一次就知道读的时候界面有没有在变。 */
+    fun eventTick(displayId: Int): Long = eventTicks[displayId]?.get() ?: 0L
 
     /** 指定屏上的窗口;该屏没有窗口(或不存在)时为空列表。 */
     fun windowsOn(displayId: Int): List<AccessibilityWindowInfo> =
@@ -218,6 +223,14 @@ open class ScreenAccessibility : AccessibilityService() {
         /** 窗口变了(加上、拿掉、挪动,包括输入法弹出收起):只是个信号,订阅方自己去读窗口。 */
         private val windowChanges = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
         private val windowGeneration = java.util.concurrent.atomic.AtomicLong()
+
+        /** 各块屏上出现过的界面事件数(忽略的类型不算),见 [eventTick]。 */
+        private val eventTicks = java.util.concurrent.ConcurrentHashMap<Int, java.util.concurrent.atomic.AtomicLong>()
+
+        private fun bumpTick(displayId: Int) {
+            if (displayId == Display.INVALID_DISPLAY) return
+            eventTicks.computeIfAbsent(displayId) { java.util.concurrent.atomic.AtomicLong() }.incrementAndGet()
+        }
 
         /** 窗口每加上、拿掉、换页一次就加一(任何屏上的都算);只用来判断「窗口自上次以来变没变」,值本身没有含义。 */
         fun windowGeneration(): Long = windowGeneration.get()

@@ -113,7 +113,9 @@ class AppDwellTest {
 
     @Test fun idleScrollsHappenOnlyBeforeActionsThatDoNotAimAtAPlaceAndAreOnlyRecorded() = runTest {
         val screen = Pages()
-        val t = tools(screen, AppPacing.human(Random(5)), IdleScroll(Random(6)))
+        // 停留要够长扫码间空闲才滚(用一份新的停留时间,不依赖 CAREFUL 的具体数值)
+        val longDwell = AppPacing.Limits.CAREFUL.copy(newScreenMs = 3_200L..3_400L, readMsPerChar = 0, pauseChance = 0.0, maxDwellMs = 6_000L)
+        val t = tools(screen, AppPacing.human(Random(5), limits = longDwell, careful = longDwell), IdleScroll(Random(6)))
         val ex = executor(t)
         ex.tap(t)
         // 点按坐标或编号的动作之前不滚

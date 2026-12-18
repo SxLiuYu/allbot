@@ -55,10 +55,10 @@ class AppPacing(
                 pauseChance = 0.0, pauseMs = 0L..0L, maxDwellMs = 0L, idleScroll = false,
             )
 
-            /** 限制浏览快慢的 App(和「像人」时所有 App):停得更久,按字数读,停留里轻轻滚几下。 */
+            /** 限制浏览快慢的 App(和「像人」时所有 App):比普通 App 慢一些,按字数读;上限压短,别再为「像人」多等几秒。 */
             val CAREFUL = Limits(
-                sameScreenMs = 900L..2_200L, newScreenMs = 2_500L..5_000L, readMsPerChar = 15L, maxReadMs = 8_000L,
-                pauseChance = 0.1, pauseMs = 2_000L..5_000L, maxDwellMs = 15_000L, idleScroll = true,
+                sameScreenMs = 200L..500L, newScreenMs = 350L..800L, readMsPerChar = 2L, maxReadMs = 600L,
+                pauseChance = 0.04, pauseMs = 250L..700L, maxDwellMs = 1_800L, idleScroll = true,
             )
         }
     }

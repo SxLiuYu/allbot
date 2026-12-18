@@ -5,7 +5,6 @@ packages: ["com.ss.android.ugc.aweme.lite"]
 aliases: ["抖音极速版", "极速版抖音", "douyin lite", "douyin-lite"]
 sites: []
 open: 抖音极速版
-pace: careful
 description: 抖音极速版，刷短视频、搜索视频和看直播
 ---
 ## 是什么
@@ -24,3 +23,7 @@ description: 抖音极速版，刷短视频、搜索视频和看直播
 ## 已知现象
 - 打开后可能弹出登录或通知询问，点「关闭」「跳过」或「暂不开启」可以继续浏览。
 - 视频自动播放，页面上的点赞数、评论数会变化，以读到的当前页面为准。
+
+## 常用做法
+- **搜索视频**：点首页顶部搜索入口 → 输入关键词 → 点「搜索」（最后一步带 `"wait_stable": true`，这三步在同一个屏幕上，用一次 do_steps 做完）；返回的 screen 就是结果页，直接读标题和作者，不要在动作后再 phone_wait、phone_observe 或 phone_query 核对。
+- **看前几条**：结果页点「视频」分类（这一步带 `"wait_stable": true`），直接用这一步返回的 screen 读前几条的标题和作者，然后回答；结果里已有标题和作者就别反复观察同一屏。

@@ -76,6 +76,16 @@ class AgentLoopLightTest {
         assertEquals(asked.size, light.requests.single().size)
     }
 
+    @Test fun routerWithSameModelAsMainNeverRoutes() = runTest {
+        val main = Named("main", FakeModel(tools(call("phone_observe")), tools(call("phone_observe")), finish()))
+        val sink = Events()
+        val r = AgentLoop(main, toolDispatcher(FakeScreen()), "BASE", sink = sink, flags = on, router = ModelRouter(main, main)).run("t")
+        assertTrue(r is TaskState.Succeeded)
+        assertEquals(3, main.requests.size)
+        assertEquals(listOf("main", "main", "main"), sink.list.filterIsInstance<RunEvent.ModelReply>().map { it.role })
+        assertTrue(sink.list.none { it is RunEvent.State && it.name == "light_to_main" })
+    }
+
     @Test fun lightCoordinateAndLocatedTapsGoToMain() = runTest {
         for (args in listOf("""{"x":500,"y":500}""", """{"ref":"@v1"}""", """{"x":900,"y":900}""")) {
             val main = Named("main", FakeModel(tools(call("phone_observe")), tools(call("phone_observe")), tools(call("end_not_done", """{"message":"不点"}"""))))

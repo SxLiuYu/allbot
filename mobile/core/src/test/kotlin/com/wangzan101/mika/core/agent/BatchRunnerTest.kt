@@ -41,11 +41,13 @@ private class BatchScreen(vararg val screens: List<Pair<String, List<Int>>>) : S
     /** 设了就一直显示这一屏(模拟等关卡期间屏幕换了)。 */
     var replaced: List<Pair<String, List<Int>>>? = null
     var settles = 0
+    /** 读屏时界面还在动(结果里带 note)。 */
+    var changing = false
     override suspend fun waitStable(timeoutMs: Long): Boolean { settles++; return true }
     override suspend fun waitStableBrief(timeoutMs: Long, quietMs: Long): Boolean { settles++; return true }
     private fun build(i: Int) = ScreenSnapshot("p${i + 1}", "com.x", (replaced ?: screens[minOf(i, screens.size - 1)]).mapIndexed { n, (name, b) ->
         UiElement("@e${n + 1}", "button", name, ((b[0] + b[2]) / 2) * 1079 / 999, ((b[1] + b[3]) / 2) * 2399 / 999, b, null, true, name.startsWith("输入"), false)
-    }, 1080, 2400)
+    }, 1080, 2400, changedDuringRead = changing)
     override suspend fun snapshot(): ScreenSnapshot = build(reads++)
     override suspend fun peek(): ScreenSnapshot = build(maxOf(0, reads - 1))
     private fun next(): ActionResult = results.removeFirstOrNull() ?: ActionResult.Ok(changed = true)
@@ -230,6 +232,28 @@ class BatchRunnerTest {
         assertEquals("screen_needs_review", result.content.s("reason"))
         assertEquals(listOf("back"), s.calls)
         assertEquals(1, result.images.size)
+    }
+
+    @Test fun changingScreenNoteContinuesBatchWhenNextStepLooksUpByElement() = runTest {
+        // 打完字界面还在动(带 note):下一步按名字找目标、不引用这一屏的编号,批接着做
+        val s = BatchScreen(home)
+        s.changing = true
+        val d = toolDispatcher(s, inlineScreen = true)
+        d.execute(com.wangzan101.mika.core.model.Part.ToolCall("o", "phone_observe", "{}"))
+        val r = runner(d).run(steps(st("phone_type_text", """{"text":"咖啡"}"""), st("phone_tap", """{"element":"搜索框"}""")), "c1").content
+        assertEquals("true", r.s("ok"))
+        assertEquals(2, r["completed"]!!.jsonPrimitive.int)
+    }
+
+    @Test fun changingScreenNoteStillStopsBatchWhenNextStepUsesSnapshotRef() = runTest {
+        val s = BatchScreen(home)
+        s.changing = true
+        val d = toolDispatcher(s, inlineScreen = true)
+        d.execute(com.wangzan101.mika.core.model.Part.ToolCall("o", "phone_observe", "{}"))
+        val r = runner(d).run(steps(st("phone_type_text", """{"text":"咖啡"}"""), st("phone_tap", """{"ref":"@e1","snapshotId":"p1"}""")), "c1").content
+        assertEquals("screen_needs_review", r.s("reason"))
+        assertEquals(0, r["completed"]!!.jsonPrimitive.int)
+        assertEquals(listOf("type 咖啡"), s.calls)
     }
 
     @Test fun rejectsNonBatchableTool() {

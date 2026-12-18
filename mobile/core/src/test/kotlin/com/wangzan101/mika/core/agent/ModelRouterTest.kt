@@ -76,6 +76,13 @@ class ModelRouterTest {
         assertSame(main, ModelRouter(main, light).pick(t.context(3, hasImages = false)))
     }
 
+    @Test fun sameModelAsMainNeverRoutes() {
+        val r = ModelRouter(main, main)
+        org.junit.Assert.assertFalse(r.active)
+        assertSame(main, r.pick(clean(2)))
+        assertSame(main, r.pick(clean(3)))
+    }
+
     @Test fun noToolCapableLightMeansMain() {
         val r = ModelRouter(main, NamedModel("plain", toolCalls = false))
         assertSame(main, r.pick(clean(2)))

@@ -14,12 +14,14 @@ data class SpeedFlags(
     val adaptiveVision: Boolean = false,
     /** 允许不会调用工具的本地轻量模型接旁路任务(默认关,见 [com.wangzan101.mika.core.model.FallbackModel])。 */
     val localLight: Boolean = false,
+    /** 手机任务默认不思考:模型声明会思考且用户没设过思考强度时,发 reasoning_effort=none。 */
+    val noThinking: Boolean = false,
 ) {
     private fun on(): Map<String, Boolean> = mapOf(
         "inlineScreen" to inlineScreen, "batchSteps" to batchSteps,
         "replay" to replay, "deepLinks" to deepLinks, "lightSteps" to lightSteps, "parallelTasks" to parallelTasks,
         "structuredCompaction" to structuredCompaction,
-        "adaptiveVision" to adaptiveVision, "localLight" to localLight,
+        "adaptiveVision" to adaptiveVision, "localLight" to localLight, "noThinking" to noThinking,
     )
 
     /** 打开的开关名按字母序用逗号连接;全关为 "none"。[parse] 可读回。 */
@@ -49,7 +51,7 @@ data class SpeedFlags(
                 }
             }
             fun f(k: String) = set[k] ?: false
-            return SpeedFlags(f("inlineScreen"), f("batchSteps"), f("replay"), f("deepLinks"), f("lightSteps"), f("parallelTasks"), f("structuredCompaction"), f("adaptiveVision"), f("localLight"))
+            return SpeedFlags(f("inlineScreen"), f("batchSteps"), f("replay"), f("deepLinks"), f("lightSteps"), f("parallelTasks"), f("structuredCompaction"), f("adaptiveVision"), f("localLight"), f("noThinking"))
         }
     }
 }

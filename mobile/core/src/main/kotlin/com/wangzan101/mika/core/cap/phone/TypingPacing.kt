@@ -32,9 +32,9 @@ class TypingPacing(private val random: Random?, val limits: Limits = Limits()) {
         val maxTotalMs: Long = 6_000L,
     ) {
         companion object {
-            /** 限制浏览快慢的 App(和「像人」时所有 App):打得更慢、停得更多,长消息至多 12 秒。 */
+            /** 限制浏览快慢的 App(和「像人」时所有 App):打成几段、略慢一点,长消息至多 2.5 秒。 */
             val CAREFUL = Limits(
-                latinMs = 90L..230L, cjkMs = 220L..520L, pauseChance = 0.1, pauseMs = 500L..1_400L, maxSteps = 60, maxTotalMs = 12_000L,
+                latinMs = 70L..180L, cjkMs = 190L..380L, pauseChance = 0.05, pauseMs = 300L..900L, maxSteps = 30, maxTotalMs = 4_000L,
             )
         }
     }

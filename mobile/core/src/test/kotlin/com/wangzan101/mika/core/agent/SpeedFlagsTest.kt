@@ -16,10 +16,11 @@ class SpeedFlagsTest {
         assertEquals(SpeedFlags(inlineScreen = true, replay = true), f)
         assertEquals("inlineScreen,replay", f.describe())
         assertEquals(f, SpeedFlags.parse(f.describe()))
-        val all = SpeedFlags(true, true, true, true, true, true, true, true, true)
+        val all = SpeedFlags(true, true, true, true, true, true, true, true, true, true)
         assertEquals(all, SpeedFlags.parse(all.describe()))
         assertEquals(SpeedFlags(adaptiveVision = true), SpeedFlags.parse("adaptiveVision"))
         assertEquals(SpeedFlags(localLight = true), SpeedFlags.parse("localLight"))
+        assertEquals(SpeedFlags(noThinking = true), SpeedFlags.parse("noThinking"))
     }
 
     @Test fun unknownKeyRejected() {

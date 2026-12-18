@@ -35,7 +35,7 @@ class BundledKnowledgeTest {
 
     // App 的 pace 按包名查 App 知识:限制浏览快慢的那几个内置 App 是 careful,别的没有说法
     @Test fun appPaceFollowsTheAppKnowledgeByPackage() {
-        val careful = listOf("xiaohongshu", "wechat", "douyin", "douyin-lite", "kuaishou", "weibo", "boss-zhipin", "xianyu")
+        val careful = listOf("xiaohongshu", "wechat", "douyin", "kuaishou", "weibo", "boss-zhipin", "xianyu")
         val apps = catalog.rows.filter { it.kind == KnowledgeIndex.APP }
         for (name in careful) {
             val row = apps.single { it.name == name }
@@ -79,8 +79,8 @@ class BundledKnowledgeTest {
         val lite = store.byPackage("com.ss.android.ugc.aweme.lite")!!
         assertEquals("抖音极速版", lite.display)
         assertTrue(lite.body!!.contains("搜索"))
-        // 抖音极速版与抖音同样限制浏览快慢
-        assertEquals("careful", catalog.appPace("com.ss.android.ugc.aweme.lite"))
+        // 抖音极速版不再按 careful 限制节奏(打字慢 2.5s、动作间多停);风控有反应再改回去
+        assertEquals(null, catalog.appPace("com.ss.android.ugc.aweme.lite"))
     }
 
     @Test fun longBodyTruncatedWithHint() {

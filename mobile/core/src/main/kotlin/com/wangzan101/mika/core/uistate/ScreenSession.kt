@@ -41,6 +41,10 @@ internal const val MAX_ELEMENTS = 200
 private const val MAX_CHAIN_DIFFS = 5
 /** 写操作后读屏前等界面稳定的上限。 */
 private const val INLINE_SETTLE_MS = 1500L
+/** 启动 App 后首屏窗口还读不到时最多等多久重读(毫秒):等到了结果里直接带首屏,模型不用多跑一轮 observe。 */
+internal const val LAUNCH_READABLE_WAIT_MS = 1_500L
+/** 上面这段等待里隔多久重读一屏。 */
+private const val READABLE_POLL_MS = 300L
 /**
  * observe 读到空屏时,就地等界面安静下来的上限。
  * 实测 2026-11-04 那次运行:模型三次在动作之后自己先 wait(共 10 秒)再 observe,
@@ -372,11 +376,21 @@ internal class ScreenSession(
      * 写操作成功后:等界面稳定(上限 [INLINE_SETTLE_MS])再读一屏,和模型上次拿到的屏幕比,差异放进 screen 字段。
      * base 或最近一次全量屏幕模型已看不到时发全量。读不到屏幕就照原样返回动作结果。
      */
-    suspend fun withScreen(r: ToolExecution): ToolExecution {
+    suspend fun withScreen(r: ToolExecution, waitReadableMs: Long = 0L): ToolExecution {
         val cur = try {
             timed({ settleMs += it }) { if (inlineSettleMs > 0) screen.waitStable(inlineSettleMs) }
             invalidateOcr()
-            snapshot()
+            var snap = snapshot()
+            // 刚启动 App、刚换页时窗口还读不到内容(开屏、系统过渡):再等一小会儿重读,首屏可读就带回去,
+            // 模型不必先 observe 一轮才看到首页(实测启动后 observe 多花 1.8-3.2s)。等不到照旧报读不到。
+            var waited = 0L
+            while (waitReadableMs > waited && unreadable(snap) != null) {
+                val step = minOf(READABLE_POLL_MS, waitReadableMs - waited)
+                delay(step)
+                waited += step
+                invalidateOcr()
+                snap = snapshot()
+            }
             stabilizer!!.latest!!
         } catch (e: CancellationException) {
             throw e

@@ -148,9 +148,7 @@ class BatchRunner(
                 c["limitReached"] != null -> "limit_reached"
                 else -> null
             }
-            val review = i < steps.lastIndex && screen != null &&
-                (screen["imageReason"] != null || screen["protected"] == JsonPrimitive(true) ||
-                    screen["readable"] == JsonPrimitive(false) || screen["note"] != null)
+            val review = i < steps.lastIndex && screen != null && screenNeedsReview(screen, steps[i + 1])
             // 动作自带的屏幕可能还是加载中的样子:等到要出现的字出现了,就不必再看图
             val until = s.until?.takeIf { hard == null && (!review || it.appears != null) }
             val waited = until?.let { tools.waitUntil(it, executor.recorder::now, steerWaiting) }
@@ -250,6 +248,23 @@ class BatchRunner(
         return ToolExecution(content, changed = last?.changed, frame = if (!executor.recorder.savesScreens) last?.frame ?: last?.image else null,
             screenElements = last?.screenElements, images = last?.images.orEmpty(), imageIds = last?.imageIds.orEmpty(), place = last?.place,
             observations = seen)
+    }
+
+    /**
+     * 动作结果里的这一屏要不要先停下来给模型看:受保护、读不到、画面不可信要停;
+     * 只是读的时候界面还在动(note)时,下一步不引用这一屏的编号(按名字/角色/坐标找目标)就可以接着做:
+     * 批里做下一步之前本来就会先等界面短暂安静,不必整批退回模型。
+     */
+    private fun screenNeedsReview(screen: JsonObject, next: BatchStep): Boolean {
+        if (screen["imageReason"] != null || screen["protected"] == JsonPrimitive(true) || screen["readable"] == JsonPrimitive(false)) return true
+        if (screen["note"] == null) return false
+        return usesSnapshot(next.argsJson)
+    }
+
+    /** 这一步的参数是不是引用了某一屏的编号(ref / snapshotId):引用了就不能在界面还在变时接着做。 */
+    private fun usesSnapshot(argsJson: String): Boolean {
+        val o = try { Json.parseToJsonElement(argsJson) as? JsonObject } catch (e: SerializationException) { null } ?: return true
+        return "ref" in o || "snapshotId" in o
     }
 
     private fun note(s: BatchStep, exec: ToolExecution?, v: List<GuardVerdict>) {

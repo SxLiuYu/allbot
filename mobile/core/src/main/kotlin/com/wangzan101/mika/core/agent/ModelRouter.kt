@@ -25,8 +25,8 @@ class ModelRouter(private val main: ChatModel, private val light: ChatModel?) {
     private var forcedMain = 0
     private var disabled = false
 
-    /** 轻量模型能不能接手机步;不能时 lightSteps 不生效。 */
-    val active: Boolean get() = !disabled && light != null && light.capabilities.toolCalls
+    /** 轻量模型能不能接手机步;不能、或它和主模型是同一个模型时 lightSteps 不生效(同一模型连问两遍只会更慢)。 */
+    val active: Boolean get() = !disabled && light != null && light !== main && light.capabilities.toolCalls
 
     /** 轻量模型出了重试也没用的错(Key、额度、模型名、请求不对):余下都用主模型。一个 router 只服务一次任务。 */
     fun disable() { disabled = true }
@@ -45,7 +45,7 @@ class ModelRouter(private val main: ChatModel, private val light: ChatModel?) {
     /** 出了状况(含轻量模型调用失败、回复被改派给主模型):之后 [TROUBLE_STEPS] 步用主模型。 */
     fun noteTrouble() { forcedMain = TROUBLE_STEPS }
 
-    fun isLight(m: ChatModel): Boolean = light != null && m === light
+    fun isLight(m: ChatModel): Boolean = light != null && light !== main && m === light
 
     companion object {
         const val TROUBLE_STEPS = 2

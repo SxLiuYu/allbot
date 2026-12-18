@@ -83,13 +83,12 @@ class LocalLightProviderTest {
         assertEquals("fast", text(off))
     }
 
-    @Test fun sameConfigAsMainIsNeverWrapped() = runTest {
+    @Test fun sameConfigAsMainHasNoLightModel() = runTest {
         val s = store()
         val main = connected(s, "Remote", "https://remote.test/v1")
         assertTrue(s.use(ModelRole.Main, main.id, "main", caps(true)))
         assertTrue(s.choose(ModelRole.Light, RoleChoice.SameAsMain))
-        val m = s.lightModelFor(localLight = true)!!
-        assertFalse(m is FallbackModel)
-        assertEquals("main", text(m))
+        // 轻量和主模型同一条配置:不另建轻量模型,调用方直接用主模型,避免同一模型连问两遍
+        assertNull(s.lightModelFor(localLight = true))
     }
 }

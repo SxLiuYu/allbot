@@ -30,6 +30,7 @@ class SilentApkInstallTest {
         assertTrue(runner.commands.first().contains("pm install -r /data/local/tmp/test.apk"))
         assertTrue(runner.commands.first().contains("cp '"))
         assertTrue(runner.commands.first().contains(file.name))
+        assertTrue(runner.commands.first().contains("am start -n com.suoshou.yide/com.wangzan101.mika.ui.MainActivity"))
         assertEquals("Success", (outcome as SilentApkInstall.Outcome.Installed).log.trim())
     }
 

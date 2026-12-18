@@ -1,6 +1,7 @@
 package com.wangzan101.mika.cap.phone.a11y
 
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -47,6 +48,23 @@ class ChangeWaitTest {
         val f = Fake(frameAt = { t -> if (t < 100) before else after }, lastEventAt = { t -> minOf(t, 100) }, treeChangedAt = 50)
         assertTrue(f.run(before))
         assertTrue("returned at ${f.now}", f.now in 100 + ChangeWait.QUIET_MS..100 + ChangeWait.QUIET_MS + ChangeWait.POLL_MS)
+    }
+
+    @Test fun stableVisibleChangeDoesNotReadTheTreeAgain() = runTest {
+        // 画面变了且已停稳:直接算变了,不再为了同一个结论整棵读一遍控件树(读树慢)
+        var now = 0L
+        var treeReads = 0
+        val changed = ChangeWait.awaitStableChange(
+            now = { now },
+            sleep = { now += it },
+            frame = { if (now < ChangeWait.POLL_MS) before else after },
+            quietForMs = { 10_000 },
+            treeChanged = { treeReads++; false },
+            beforeFrame = before,
+        )
+        assertTrue(changed)
+        assertEquals(1, treeReads)
+        assertTrue("returned at $now", now <= 2 * ChangeWait.POLL_MS)
     }
 
     @Test fun neverStillPageWithTreeChangeReturnsFast() = runTest {

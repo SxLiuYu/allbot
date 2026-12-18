@@ -12,8 +12,8 @@ import com.wangzan101.mika.cap.phone.display.FrameMath
  * 时钟、等待、取帧都由调用方注入,便于在 JVM 上测。
  */
 internal object StillFrameRead {
-    const val POLL_MS = 120L
-    const val STILL_CAP_MS = 1_200L
+    const val POLL_MS = 100L
+    const val STILL_CAP_MS = 800L
     const val ATTEMPTS = 2
 
     /** [recognize] 认当前一帧;它给 null(没有画面)时直接返回 null。每次都整页变了也返回 null。 */

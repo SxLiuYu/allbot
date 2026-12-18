@@ -187,7 +187,10 @@ internal class Interfaces(
         val readsAtAction = session.reads
         var result = raw
         val ok = result.content["ok"] == JsonPrimitive(true)
-        if (inlineScreen && tool.showsScreenAfter && ok) result = session.withScreen(result)
+        if (inlineScreen && tool.showsScreenAfter && ok) {
+            val waitReadable = if (tool.verb == Verb.LaunchApp || tool.verb == Verb.OpenLink) LAUNCH_READABLE_WAIT_MS else 0L
+            result = session.withScreen(result, waitReadableMs = waitReadable)
+        }
         // 旧模式的视觉主模型直接看动作后画面；分级模式只在界面差异或下次 observe 需要时补图。
         if (tool.showsScreenAfter && ok && !config.adaptiveVision && result.images.isEmpty() && "screen" !in result.content) result = session.withFrame(result)
         val probe = prep.probe

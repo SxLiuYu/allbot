@@ -32,7 +32,9 @@ class SilentApkInstall(
         val remote = "/data/local/tmp/$tag.apk"
         val log = "/data/local/tmp/$tag.log"
         val rc = "/data/local/tmp/$tag.rc"
-        val script = "cp ${quote(apk.path)} $remote && pm install -r $remote >$log 2>&1; echo \$? >$rc; rm -f $remote"
+        // 装好后重新打开言出的主界面:界面一起来远程通道(和配对助手)就会跟着恢复,不用用户再手动点一次
+        val script = "cp ${quote(apk.path)} $remote && pm install -r $remote >$log 2>&1; code=\$?; echo \$code >$rc; rm -f $remote; " +
+            "[ \$code -eq 0 ] && { sleep 1; am start -n com.suoshou.yide/com.wangzan101.mika.ui.MainActivity >/dev/null 2>&1; }"
         val started = runner.run("rm -f $rc $log; (nohup sh -c ${doubleQuote(script)} >/dev/null 2>&1 &)")
             ?: return Outcome.Unavailable
         if (started.exitCode != 0) return Outcome.Failed("start_failed", started.output)

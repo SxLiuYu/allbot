@@ -1210,8 +1210,8 @@ class TaskRun(
         const val FOREGROUND_GAP_MS = 300L
         val WAITING_DISPLAY: String get() = tr(R.string.task_waiting_display)
         const val A11Y_WAIT_MS = 5_000L
-        /** 动作后读屏前的等稳定上限:0 表示动作已等过界面变化,直接读。 */
-        const val SETTLE_MS = 0L
+        /** 动作后读屏前的等稳定上限:先等界面安静再读,读到的屏不带「还在变」的说明,模型少走核对回环。 */
+        const val SETTLE_MS = 500L
         /** 按亮度格子复用同一帧的 OCR 结果:省掉一步里第二次、第三次识别。 */
         const val CACHE_OCR = true
         /** 看不了图的模型不必每屏都为运行记录截一张;真要看时模型仍可主动请求截图。 */
